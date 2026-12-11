@@ -1,0 +1,156 @@
+# Production compose for a non-GPU VPS. Differs from the local docker-compose.yml in three ways:
+#
+# 1. No `worker-gpu` service: that service requests an nvidia GPU device (see docker-compose.yml),
+#    which this VPS doesn't have. Fine-tuning and the Evaluation Lab's Benchmark Evaluation runs
+#    (both dispatched to the "gpu" RQ queue) will enqueue but never be picked up here -- there is
+#    no GPU-backed worker to serve that queue. Use the app's local/GPU-backed deployment for those;
+#    this VPS serves everything else (document ingestion/RAG chat via CPU inference, model
+#    registry/comparison history/admin, etc).
+# 2. `worker-cpu-inference` reuses the same image Dockerfile.worker-gpu builds (same
+#    torch/transformers/peft stack, per docs/backend/07-ml-execution-and-hardware.md Rule C) but
+#    runs it with no GPU device reservation and CUDA_VISIBLE_DEVICES="" -- real CPU-backed
+#    inference for small models, which is the one worker that *can* run here. It builds its own
+#    copy of that image under this service's own name, since the `worker-gpu` service (and its
+#    `docutune-worker-gpu` image tag) doesn't exist in this file for it to depend on or reuse.
+# 3. All app-facing ports are published to 127.0.0.1 only -- this host's nginx (configured
+#    separately, see docs/product/VPS_DEPLOYMENT.md) is the real public entry point over HTTPS.
+#
+#
+# 4. No `mlflow` service: this VPS is already running ~15 other production services for other
+#    projects, with very little RAM headroom when this was deployed. MLflow has no GPU dependency
+#    but is one more always-on process; cutting it keeps this deployment's footprint to what's
+#    actually used here (no training happens on this VPS, so there's nothing for MLflow to track).
+#    `MLFLOW_TRACKING_URI` below points at a loopback port nothing listens on inside each
+#    container, so any code path that does try to reach it fails fast (connection refused) instead
+#    of hanging on a DNS lookup for a host that doesn't exist. Experiment-history-dependent pages
+#    will show empty/error state for that one feature; everything else is unaffected.
+#
+# Secrets (DB/JWT) come from backend/.env.prod on the VPS only -- never committed; copy
+# backend/.env.prod.example and fill in real values before `docker compose -f
+# docker-compose.prod.yml --env-file backend/.env.prod up -d`.
+#
+# `image:` tags below name what CI (.github/workflows/deploy.yml) builds and pushes to GHCR, and
+# what `docker compose pull` fetches on the VPS -- the VPS itself never runs `docker build` for
+# these, per this file's own `build:` block only being a same-tag fallback for the first manual
+# deploy (step 8 of the deployment playbook). `worker-cpu-inference` is the one exception: it
+# builds from Dockerfile.worker-gpu, the same multi-GB CUDA/torch image as the GPU worker, which
+# is too large/slow to build reliably on a free GitHub Actions runner -- it has no `image:` tag
+# here and is built once, directly on the VPS, on first deploy (and again only when manually
+# rebuilt there); it does not get automatic CI redeploys the other services do.
+
+# Memory caps below (`mem_limit`, honored by plain `docker compose up` without swarm mode) keep
+# each service from ballooning and starving the ~15 other unrelated services already running on
+# this host -- see this file's point 4 above on how little headroom this VPS had at deploy time.
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    mem_limit: 384m
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-omnimodel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-omnimodel}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-omnimodel}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    mem_limit: 128m
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    image: ghcr.io/adityajagtap18/omnimodel-api:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    mem_limit: 384m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-omnimodel}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-omnimodel}
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET}
+      STORAGE_ROOT: /data/storage
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://omnimodel.adityajagtap.com}
+      ENVIRONMENT: production
+      MLFLOW_TRACKING_URI: http://127.0.0.1:5550
+    volumes:
+      - app_storage:/data/storage
+    ports:
+      - "127.0.0.1:${API_PORT:-8110}:8000"
+
+  worker-cpu:
+    image: ghcr.io/adityajagtap18/omnimodel-worker-cpu:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker-cpu
+    restart: unless-stopped
+    mem_limit: 384m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-omnimodel}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-omnimodel}
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_ROOT: /data/storage
+      ENVIRONMENT: production
+    volumes:
+      - app_storage:/data/storage
+
+  worker-cpu-inference:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker-gpu
+    restart: unless-stopped
+    # Generous but capped -- torch/transformers plus a small CPU-loaded model can genuinely need
+    # this much; without a cap a runaway load could starve the ~15 other services on this host.
+    mem_limit: 2048m
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-omnimodel}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-omnimodel}
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_ROOT: /data/storage
+      ENVIRONMENT: production
+      MLFLOW_TRACKING_URI: http://127.0.0.1:5550
+      CUDA_VISIBLE_DEVICES: ""
+    volumes:
+      - app_storage:/data/storage
+    command: ["rq", "worker", "--url", "redis://redis:6379/0", "cpu-inference"]
+    # Deliberately no `deploy.resources.reservations.devices` block -- this host has no GPU, and
+    # this service must never request one (see file header, point 2).
+
+  frontend:
+    image: ghcr.io/adityajagtap18/omnimodel-frontend:latest
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    mem_limit: 64m
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8111}:80"
+
+volumes:
+  pg_data:
+  redis_data:
+  app_storage:

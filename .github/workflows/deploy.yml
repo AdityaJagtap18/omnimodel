@@ -1,0 +1,120 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: docutune
+          POSTGRES_PASSWORD: docutune
+          POSTGRES_DB: docutune
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U docutune"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://docutune:docutune@localhost:5432/docutune
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: ci-test-secret
+      STORAGE_ROOT: /tmp/omnimodel-storage
+      CORS_ORIGINS: http://localhost:4200
+      ENVIRONMENT: development
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: pip install -r requirements.txt -r requirements-test.txt
+      - name: Run backend test suite
+        working-directory: backend
+        run: python -m pytest tests/ -q
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build (production configuration)
+        working-directory: frontend
+        run: npm run build -- --configuration=production
+
+  build-and-push:
+    needs: [backend-tests, frontend-build]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - service: api
+            context: ./backend
+            dockerfile: Dockerfile.api
+          - service: worker-cpu
+            context: ./backend
+            dockerfile: Dockerfile.worker-cpu
+          - service: frontend
+            context: ./frontend
+            dockerfile: Dockerfile
+          # worker-cpu-inference (Dockerfile.worker-gpu) is deliberately not built here -- see
+          # docker-compose.prod.yml's header comment for why.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.context }}/${{ matrix.dockerfile }}
+          push: true
+          # ghcr.io requires an all-lowercase image path -- hardcoded lowercase rather than
+          # ${{ github.repository }}, which is NOT lowercased and would fail the push since this
+          # repo's owner has uppercase letters.
+          tags: ghcr.io/adityajagtap18/omnimodel-${{ matrix.service }}:latest
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script: |
+            set -e
+            cd ${{ secrets.VPS_DEPLOY_PATH }}
+            git fetch origin main && git reset --hard origin/main
+            docker compose -f docker-compose.prod.yml --env-file backend/.env.prod pull api worker-cpu frontend
+            docker compose -f docker-compose.prod.yml --env-file backend/.env.prod up -d
+            docker image prune -f

@@ -1,7 +1,11 @@
 # --- Secrets: never commit real credentials ---
 backend/.env
+backend/.env.prod
 *.env.local
 **/eval_token.txt
+deploy/deploy_key
+deploy/deploy_key.pub
+deploy/*.pem
 
 # --- Python ---
 backend/.venv/
