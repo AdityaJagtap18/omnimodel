@@ -28,9 +28,18 @@ from app.ml.training_args import (
     resolve_scheduler,
 )
 
-_HAS_TRANSFORMERS = importlib.util.find_spec("transformers") is not None
+def _has_trainer() -> bool:
+    # transformers itself ends up installed even outside worker-gpu as a transitive dependency
+    # of sentence-transformers (see requirements.txt) -- but accelerate, which Trainer requires
+    # at construction time, is worker-gpu-only (requirements-gpu.txt) and is NOT pulled in
+    # transitively, so check both rather than assuming transformers alone means Trainer works.
+    return importlib.util.find_spec("transformers") is not None and importlib.util.find_spec("accelerate") is not None
+
+
+_HAS_TRAINER = _has_trainer()
 _needs_transformers = pytest.mark.skipif(
-    not _HAS_TRANSFORMERS, reason="transformers is a worker-gpu-only dependency, not installed in this environment"
+    not _HAS_TRAINER,
+    reason="transformers.Trainer requires accelerate, a worker-gpu-only dependency not installed in this environment",
 )
 
 
