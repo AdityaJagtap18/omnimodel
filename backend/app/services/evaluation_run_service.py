@@ -12,6 +12,7 @@ from app.models.evaluation import (
     EvaluationRun,
 )
 from app.services.outbox_service import enqueue_job
+from app.services.settings_service import get_settings
 
 
 class NotFoundError(Exception):
@@ -61,6 +62,15 @@ def create_evaluation_run(
     enabled_metrics: list[str],
     generation_config: dict | None = None,
 ) -> EvaluationRun:
+    # Benchmark evaluation runs always dispatch to the "gpu" queue below; see the matching guard
+    # in app/services/experiment_service.py::create_experiment for why this must be rejected
+    # up front rather than left to queue forever on a deployment with no GPU worker.
+    if not get_settings(db).gpu_acceleration_enabled:
+        raise InvalidConfigError(
+            "GPU acceleration is disabled on this deployment. Benchmark evaluation cannot run here.",
+            "gpu_disabled",
+        )
+
     dataset = db.execute(
         select(EvaluationDataset).where(EvaluationDataset.display_id == dataset_display_id, EvaluationDataset.deleted_at.is_(None))
     ).scalar_one_or_none()

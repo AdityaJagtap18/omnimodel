@@ -11,6 +11,7 @@ import { ErrorBannerComponent } from '../../../shared/components/error-banner/er
 import { ModelRegistryService } from '../../../core/services/model-registry.service';
 import { DatasetService } from '../../../core/services/dataset.service';
 import { ExperimentService } from '../../../core/services/experiment.service';
+import { PlatformSettingsService } from '../../../core/services/platform-settings.service';
 import {
   AdaptationMethod,
   FineTuningMethodDescriptor,
@@ -41,6 +42,7 @@ export class FinetuningComponent {
   private registry = inject(ModelRegistryService);
   private datasetService = inject(DatasetService);
   private experiments = inject(ExperimentService);
+  private platformSettings = inject(PlatformSettingsService);
   private router = inject(Router);
 
   steps = STEPS;
@@ -64,7 +66,13 @@ export class FinetuningComponent {
       this.datasetId.set(this.datasets()[0]?.id ?? '');
     });
     this.experiments.getMethods().subscribe((methods) => this.methods.set(methods));
+    this.platformSettings.load().subscribe();
   }
+
+  // Fine-tuning jobs always run on the "gpu" RQ queue (app/services/experiment_service.py);
+  // a deployment with gpu_acceleration_enabled off has no worker servicing that queue, so a
+  // launched job would sit at status "queued" forever with no indication anything is wrong.
+  gpuDisabled = computed(() => this.platformSettings.settings$()?.gpuAccelerationEnabled === false);
 
   hyperparameters = signal<Hyperparameters>({
     learningRate: 0.0002, epochs: 3, batchSize: 8, loraRank: 16, loraAlpha: 32, loraDropout: 0.05,
@@ -132,6 +140,10 @@ export class FinetuningComponent {
   }
 
   launch(): void {
+    if (this.gpuDisabled()) {
+      this.launchError.set('GPU acceleration is disabled on this deployment. Fine-tuning cannot run here.');
+      return;
+    }
     this.launching.set(true);
     this.launchError.set('');
     this.experiments

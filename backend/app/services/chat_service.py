@@ -7,6 +7,13 @@ sub-4B model falls back to a separate "cpu-inference" queue/worker so the user i
 behind a training run that could take minutes, while anything 4B+ still correctly queues behind it
 (the normal, automatic behavior of RQ's single-worker-per-queue model -- no special code needed for
 that half of the behavior).
+
+That "gpu busy" heuristic assumes a GPU exists at all. On a deployment with
+gpu_acceleration_enabled off (no worker servicing the "gpu" queue at all, see
+docker-compose.prod.yml), the GPU is never "busy" by that check's definition, so every model --
+including small ones -- would otherwise always route to "gpu" and sit queued forever. When the
+platform setting is off, everything routes to "cpu"/"cpu-inference" unconditionally instead,
+since that is the only queue with a worker on such a deployment.
 """
 
 import uuid
@@ -22,6 +29,7 @@ from app.models.document import Document
 from app.models.job import Job
 from app.models.trained_model import TrainedModel
 from app.services.outbox_service import enqueue_job
+from app.services.settings_service import get_settings
 
 SUB_4B_THRESHOLD = 4.0
 
@@ -58,6 +66,8 @@ def _is_sub_4b(db: Session, model_id: str) -> bool:
 
 
 def pick_device_and_queue(db: Session, model_id: str) -> tuple[str, str]:
+    if not get_settings(db).gpu_acceleration_enabled:
+        return "cpu", "cpu-inference"
     if _gpu_busy(db) and _is_sub_4b(db, model_id):
         return "cpu", "cpu-inference"
     return "cuda:0", "gpu"

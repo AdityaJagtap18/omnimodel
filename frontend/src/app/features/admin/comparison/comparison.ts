@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { interval, switchMap, takeWhile } from 'rxjs';
@@ -14,6 +14,7 @@ import { MetricCardComponent } from '../../../shared/components/metric-card/metr
 import { ModelRegistryService } from '../../../core/services/model-registry.service';
 import { CompareService } from '../../../core/services/compare.service';
 import { EvaluationService } from '../../../core/services/evaluation.service';
+import { PlatformSettingsService } from '../../../core/services/platform-settings.service';
 import { CompareResult } from '../../../core/models/chat.model';
 import { ModelOption } from '../../../core/models/model.model';
 import {
@@ -64,6 +65,13 @@ export class ComparisonComponent {
   private models = inject(ModelRegistryService);
   private compareService = inject(CompareService);
   private evalService = inject(EvaluationService);
+  private platformSettings = inject(PlatformSettingsService);
+
+  // Benchmark evaluation runs always dispatch to the "gpu" queue (app/services/
+  // evaluation_run_service.py); a deployment with gpu_acceleration_enabled off has no worker
+  // servicing that queue, so a launched run would sit at "queued" forever. Quick Comparison is
+  // unaffected -- it routes through pick_device_and_queue, which already falls back to CPU.
+  gpuDisabled = computed(() => this.platformSettings.settings$()?.gpuAccelerationEnabled === false);
 
   // ---- Quick Comparison (existing, unchanged) ----
   baseModelOptions = this.models.getBaseModels().map((m) => ({ id: m.id, label: `${m.name} (Untrained)`, kind: 'base' as const }));
@@ -128,6 +136,7 @@ export class ComparisonComponent {
     this.loadDatasets();
     this.loadRuns();
     this.onTaskTypeChange(this.selectedTaskType());
+    this.platformSettings.load().subscribe();
   }
 
   selectTab(tab: 'quick' | 'benchmark'): void {
@@ -186,6 +195,10 @@ export class ComparisonComponent {
 
   launchRun(): void {
     this.createError.set('');
+    if (this.gpuDisabled()) {
+      this.createError.set('GPU acceleration is disabled on this deployment. Benchmark evaluation cannot run here.');
+      return;
+    }
     if (!this.selectedDatasetId() || !this.runName().trim()) {
       this.createError.set('Give the run a name and choose a dataset first.');
       return;

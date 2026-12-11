@@ -188,6 +188,12 @@
           <div class="ft-review__row"><span class="text-label">Learning Rate</span><span>{{ hyperparameters().learningRate }}</span></div>
           <div class="ft-review__row"><span class="text-label">Estimated VRAM</span><span>{{ (resourceEstimate()?.estimatedVramGb | number: '1.0-2') ?? '—' }} GB</span></div>
         </div>
+        @if (gpuDisabled()) {
+          <div class="ft-gpu-disabled">
+            <dt-icon name="warning" [size]="18" />
+            <span class="text-helper">GPU acceleration is disabled on this deployment (see Admin &rsaquo; Settings). Fine-tuning needs a GPU-backed worker and cannot be launched here.</span>
+          </div>
+        }
         @if (launchError()) {
           <dt-error-banner [message]="launchError()" (retry)="launch()" />
         }
@@ -206,7 +212,7 @@
       @if (activeStep() < steps.length - 1) {
         <dt-button variant="primary" [disabled]="!canAdvance()" (clicked)="next()">Next</dt-button>
       } @else if (!launched()) {
-        <dt-button variant="primary" icon="zap" [loading]="launching()" (clicked)="launch()">Launch Experiment</dt-button>
+        <dt-button variant="primary" icon="zap" [disabled]="gpuDisabled()" [loading]="launching()" (clicked)="launch()">Launch Experiment</dt-button>
       }
     </div>
   </div>

@@ -12,6 +12,7 @@ from app.models.dataset import Dataset
 from app.models.experiment import Experiment, LossPoint
 from app.schemas.experiment import ExperimentDraft
 from app.services.outbox_service import enqueue_job
+from app.services.settings_service import get_settings
 from app.workers.queue import get_queue
 
 
@@ -50,6 +51,13 @@ def _next_display_id(db: Session) -> str:
 
 
 def create_experiment(db: Session, actor_id: uuid.UUID | None, draft: ExperimentDraft) -> Experiment:
+    # Fine-tuning always dispatches to the "gpu" queue below; a deployment with
+    # gpu_acceleration_enabled off has no worker servicing it, so a launched job would sit queued
+    # forever with no indication anything is wrong. The frontend already hides/disables this
+    # action for that case (features/admin/finetuning) -- this is the server-side backstop.
+    if not get_settings(db).gpu_acceleration_enabled:
+        raise ValidationError("GPU acceleration is disabled on this deployment. Fine-tuning cannot run here.")
+
     base = db.execute(select(BaseModelEntity).where(BaseModelEntity.display_id == draft.base_model_id)).scalar_one_or_none()
     if base is None:
         raise NotFoundError("Base model not found")

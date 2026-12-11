@@ -137,11 +137,18 @@
         </div>
       </div>
 
+      @if (gpuDisabled()) {
+        <div class="eval-gpu-disabled">
+          <dt-icon name="warning" [size]="18" />
+          <span class="text-helper">GPU acceleration is disabled on this deployment (see Admin &rsaquo; Settings). Benchmark evaluation needs a GPU-backed worker and cannot be launched here.</span>
+        </div>
+      }
+
       @if (createError()) {
         <dt-error-banner [message]="createError()" />
       }
 
-      <dt-button variant="primary" icon="play" [loading]="creatingRun()" (clicked)="launchRun()">Launch Evaluation</dt-button>
+      <dt-button variant="primary" icon="play" [disabled]="gpuDisabled()" [loading]="creatingRun()" (clicked)="launchRun()">Launch Evaluation</dt-button>
     </div>
 
     <div class="dt-card eval-history">
