@@ -11,7 +11,7 @@ RUN echo 'precedence ::ffff:0:0/96 100' >> /etc/gai.conf
 
 COPY requirements.txt .
 # See Dockerfile.api for why this is split into several smaller, independently-cached layers.
-RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(sqlalchemy|alembic|psycopg)==' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(sqlalchemy|alembic|psycopg|pgvector)==' requirements.txt)
 RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^pydantic' requirements.txt)
 RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(fastapi|uvicorn)' requirements.txt)
 RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(passlib|bcrypt|pyjwt|python-multipart)==' requirements.txt)

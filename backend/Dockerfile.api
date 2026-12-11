@@ -15,7 +15,7 @@ COPY requirements.txt .
 # place): on this host's slow/throttled path to PyPI, a single huge install that times out
 # partway forces every package in it to re-download from scratch on retry. Each line below is
 # its own cached layer, so a retry only re-fetches the group that actually failed.
-RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(sqlalchemy|alembic|psycopg)==' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(sqlalchemy|alembic|psycopg|pgvector)==' requirements.txt)
 RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^pydantic' requirements.txt)
 RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(fastapi|uvicorn)' requirements.txt)
 RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(passlib|bcrypt|pyjwt|python-multipart)==' requirements.txt)
