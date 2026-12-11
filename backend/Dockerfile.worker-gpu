@@ -22,6 +22,10 @@ RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(passlib|b
 # marker and psycopg's carries a `[binary]` extra -- both would be mishandled by unquoted command
 # substitution (word-split, or glob-expanded by the shell), which breaks pip's parser.
 RUN grep -E '^(redis|rq)==|^python-magic==|^psycopg\[binary\]==' requirements.txt | pip install --no-cache-dir --timeout 300 --retries 10 -r /dev/stdin
+# app.ml.document_parser (used by app.workers.jobs.document_processing, which this queue's worker
+# runs -- see document_service.py's queue="cpu-inference") imports pypdf/python-docx at module
+# load time; neither was ever in the groups above, so the whole module failed to import.
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(pypdf|python-docx)==' requirements.txt)
 
 COPY requirements-gpu.txt .
 RUN pip install --no-cache-dir --timeout 300 --retries 10 -r requirements-gpu.txt

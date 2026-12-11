@@ -83,7 +83,13 @@ def upload_document(db: Session, owner_id: uuid.UUID, original_filename: str, fi
     enqueue_job(
         db,
         kind="document_processing",
-        queue="default",
+        # Not "default": this job's embedding step (app.ml.embeddings.embed_texts) needs
+        # sentence-transformers/torch, which worker-cpu (the "default" queue's worker) deliberately
+        # never installs (docs/backend/08-docker-architecture.md §8.2). "cpu-inference" is the
+        # queue whose worker does carry that stack (same image as worker-gpu, see
+        # docker-compose.yml), and is CPU-capable everywhere -- including a no-GPU deployment that
+        # has no "gpu"-queue worker at all.
+        queue="cpu-inference",
         payload={"document_id": str(document_id)},
         entity_type="document",
         entity_id=document_id,
