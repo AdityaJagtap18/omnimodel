@@ -20,7 +20,11 @@ def load_model_and_tokenizer(base_source_ref: str, trained_model=None, device: s
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    dtype = torch.float16 if device.startswith("cuda") else torch.float32
+    # bfloat16, not float32: a CPU-inference worker runs under a tight container memory cap (see
+    # docker-compose.prod.yml's worker-cpu-inference mem_limit) with no GPU to fall back to --
+    # float32 doubles weight memory for no accuracy benefit modern CPUs need, and was observed
+    # live pushing a 0.5B model's container to its cap and the whole VPS into heavy swapping.
+    dtype = torch.float16 if device.startswith("cuda") else torch.bfloat16
 
     if trained_model is None:
         model = AutoModelForCausalLM.from_pretrained(base_source_ref, torch_dtype=dtype, device_map=device)
