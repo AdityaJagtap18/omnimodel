@@ -129,6 +129,69 @@
             <input type="number" [ngModel]="hyperparameters().maxSeqLength" (ngModelChange)="hyperparameters.update(h => ({...h, maxSeqLength: $event}))" />
           </label>
         </div>
+
+        <div class="dt-divider"></div>
+        <span class="text-label">Training Execution (real — these reach the trainer directly)</span>
+
+        <div class="ft-form__row">
+          <label class="ft-field">
+            <span class="text-label">Optimizer</span>
+            <select [ngModel]="hyperparameters().optimizer" (ngModelChange)="hyperparameters.update(h => ({...h, optimizer: $event || null}))">
+              @for (o of optimizers; track o.id) {
+                <option [ngValue]="o.id">{{ o.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="ft-field">
+            <span class="text-label">LR Scheduler</span>
+            <select [ngModel]="hyperparameters().lrSchedulerType" (ngModelChange)="hyperparameters.update(h => ({...h, lrSchedulerType: $event}))">
+              @for (s of schedulers; track s.id) {
+                <option [ngValue]="s.id">{{ s.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="ft-field">
+            <span class="text-label">Precision</span>
+            <select [ngModel]="hyperparameters().precision" (ngModelChange)="hyperparameters.update(h => ({...h, precision: $event}))">
+              @for (p of precisions; track p.id) {
+                <option [ngValue]="p.id">{{ p.label }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="ft-form__row">
+          <label class="ft-field">
+            <span class="text-label">Gradient Accumulation Steps</span>
+            <input type="number" min="1" [ngModel]="hyperparameters().gradientAccumulationSteps" (ngModelChange)="hyperparameters.update(h => ({...h, gradientAccumulationSteps: $event}))" />
+            <span class="text-helper">Effective batch size = {{ hyperparameters().batchSize * hyperparameters().gradientAccumulationSteps }} (batch size × accumulation steps × 1 device)</span>
+          </label>
+          <label class="ft-field">
+            <span class="text-label">Max Gradient Norm</span>
+            <input type="number" step="0.1" min="0" [ngModel]="hyperparameters().maxGradNorm" (ngModelChange)="hyperparameters.update(h => ({...h, maxGradNorm: $event}))" />
+          </label>
+        </div>
+
+        <div class="ft-form__row">
+          <label class="ft-radio">
+            <input type="checkbox" [ngModel]="hyperparameters().gradientCheckpointing" (ngModelChange)="hyperparameters.update(h => ({...h, gradientCheckpointing: $event}))" />
+            <span>Gradient checkpointing</span>
+          </label>
+          <label class="ft-radio">
+            <input type="checkbox" [ngModel]="hyperparameters().trainOnCompletionsOnly" (ngModelChange)="hyperparameters.update(h => ({...h, trainOnCompletionsOnly: $event}))" />
+            <span>Train on completions only (mask prompt tokens from loss)</span>
+          </label>
+        </div>
+
+        @if (needsLoraParams()) {
+          <label class="ft-field">
+            <span class="text-label">LoRA Target Modules (comma-separated; blank = default q_proj,v_proj)</span>
+            <input type="text" placeholder="q_proj,k_proj,v_proj,o_proj"
+              [ngModel]="targetModulesText()"
+              (ngModelChange)="setTargetModulesText($event)" />
+            <span class="text-helper">Validated against this model's actual module names at training time — an unknown name fails the run rather than being silently ignored.</span>
+          </label>
+        }
       </div>
     }
 
@@ -186,6 +249,9 @@
           <div class="ft-review__row"><span class="text-label">Dataset</span><span>{{ selectedDatasetName() }}</span></div>
           <div class="ft-review__row"><span class="text-label">Epochs</span><span>{{ hyperparameters().epochs }}</span></div>
           <div class="ft-review__row"><span class="text-label">Learning Rate</span><span>{{ hyperparameters().learningRate }}</span></div>
+          <div class="ft-review__row"><span class="text-label">Effective Batch Size</span><span>{{ hyperparameters().batchSize * hyperparameters().gradientAccumulationSteps }} ({{ hyperparameters().batchSize }} × {{ hyperparameters().gradientAccumulationSteps }} accum × 1 device)</span></div>
+          <div class="ft-review__row"><span class="text-label">Optimizer / Scheduler</span><span>{{ hyperparameters().optimizer ?? 'default' }} / {{ hyperparameters().lrSchedulerType }}</span></div>
+          <div class="ft-review__row"><span class="text-label">Precision</span><span>{{ hyperparameters().precision }}</span></div>
           <div class="ft-review__row"><span class="text-label">Estimated VRAM</span><span>{{ (resourceEstimate()?.estimatedVramGb | number: '1.0-2') ?? '—' }} GB</span></div>
         </div>
         @if (gpuDisabled()) {

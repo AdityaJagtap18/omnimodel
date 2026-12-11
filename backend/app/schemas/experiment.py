@@ -26,6 +26,11 @@ class ResourceEstimateResponse(CamelModel):
     basis: Literal["measured", "estimated"]
 
 
+Optimizer = Literal["adamw_torch", "adamw_bnb_8bit", "sgd"]
+LrSchedulerType = Literal["linear", "cosine", "cosine_with_restarts", "constant", "constant_with_warmup", "polynomial"]
+Precision = Literal["bf16", "fp16", "fp32"]
+
+
 class HyperparametersSchema(CamelModel):
     learning_rate: float
     epochs: int = Field(ge=1, le=100)
@@ -33,9 +38,22 @@ class HyperparametersSchema(CamelModel):
     lora_rank: int | None = None
     lora_alpha: int | None = None
     lora_dropout: float | None = None
+    # 16 ("none") kept for backward compatibility with experiments created before quantization was
+    # real; the worker only ever honors 4 or 8 for qlora -- see app/ml/qlora_runner.py.
     quantization_bits: Literal[4, 8, 16] | None = None
     warmup_ratio: float
     max_seq_length: int = Field(ge=16, le=131072)
+
+    # Real, worker-honored fields (see app/workers/jobs/training.py) -- all optional with the same
+    # defaults the worker falls back to, so older stored experiments remain readable.
+    gradient_accumulation_steps: int = Field(default=1, ge=1, le=256)
+    optimizer: Optimizer | None = None
+    lr_scheduler_type: LrSchedulerType = "constant"
+    precision: Precision = "fp16"
+    max_grad_norm: float = Field(default=1.0, gt=0, le=100)
+    gradient_checkpointing: bool = True
+    train_on_completions_only: bool = True
+    target_modules: list[str] | None = None
 
 
 class ExperimentDraft(CamelModel):

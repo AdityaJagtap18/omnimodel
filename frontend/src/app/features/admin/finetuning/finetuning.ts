@@ -77,7 +77,31 @@ export class FinetuningComponent {
   hyperparameters = signal<Hyperparameters>({
     learningRate: 0.0002, epochs: 3, batchSize: 8, loraRank: 16, loraAlpha: 32, loraDropout: 0.05,
     quantizationBits: 4, warmupRatio: 0.03, maxSeqLength: 2048,
+    gradientAccumulationSteps: 1, optimizer: null, lrSchedulerType: 'constant', precision: 'fp16',
+    maxGradNorm: 1.0, gradientCheckpointing: true, trainOnCompletionsOnly: true, targetModules: null,
   });
+
+  optimizers: { id: Hyperparameters['optimizer']; label: string }[] = [
+    { id: null, label: 'Default for method (AdamW 8-bit for Full, AdamW for LoRA/QLoRA)' },
+    { id: 'adamw_torch', label: 'AdamW (Torch)' },
+    { id: 'adamw_bnb_8bit', label: 'AdamW 8-bit (bitsandbytes)' },
+    { id: 'sgd', label: 'SGD' },
+  ];
+
+  schedulers: { id: Hyperparameters['lrSchedulerType']; label: string }[] = [
+    { id: 'constant', label: 'Constant' },
+    { id: 'constant_with_warmup', label: 'Constant with warmup' },
+    { id: 'linear', label: 'Linear' },
+    { id: 'cosine', label: 'Cosine' },
+    { id: 'cosine_with_restarts', label: 'Cosine with restarts' },
+    { id: 'polynomial', label: 'Polynomial' },
+  ];
+
+  precisions: { id: Hyperparameters['precision']; label: string }[] = [
+    { id: 'bf16', label: 'BF16' },
+    { id: 'fp16', label: 'FP16' },
+    { id: 'fp32', label: 'FP32 (full precision)' },
+  ];
 
   launching = signal(false);
   launched = signal(false);
@@ -92,6 +116,21 @@ export class FinetuningComponent {
 
   selectMethod(m: AdaptationMethod): void {
     this.adaptationMethod.set(m);
+  }
+
+  targetModulesText(): string {
+    return this.hyperparameters().targetModules?.join(',') ?? '';
+  }
+
+  setTargetModulesText(value: string): void {
+    const trimmed = value.trim();
+    const targetModules = trimmed
+      ? trimmed
+          .split(',')
+          .map((s) => s.trim())
+          .filter((s) => s.length > 0)
+      : null;
+    this.hyperparameters.update((h) => ({ ...h, targetModules }));
   }
 
   canAdvance(): boolean {

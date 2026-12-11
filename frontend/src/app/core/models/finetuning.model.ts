@@ -16,6 +16,16 @@ export interface FineTuningMethodDescriptor {
   compatibleObjectives: TrainingObjective[];
 }
 
+export type Optimizer = 'adamw_torch' | 'adamw_bnb_8bit' | 'sgd';
+export type LrSchedulerType =
+  | 'linear'
+  | 'cosine'
+  | 'cosine_with_restarts'
+  | 'constant'
+  | 'constant_with_warmup'
+  | 'polynomial';
+export type Precision = 'bf16' | 'fp16' | 'fp32';
+
 export interface Hyperparameters {
   learningRate: number;
   epochs: number;
@@ -23,9 +33,20 @@ export interface Hyperparameters {
   loraRank?: number;
   loraAlpha?: number;
   loraDropout?: number;
+  /** The worker only ever honors 4 or 8 for qlora (real NF4 / real 8-bit quantization). */
   quantizationBits?: 4 | 8 | 16;
   warmupRatio: number;
   maxSeqLength: number;
+
+  /** All of the below actually reach transformers.Trainer -- see app/workers/jobs/training.py. */
+  gradientAccumulationSteps: number;
+  optimizer: Optimizer | null;
+  lrSchedulerType: LrSchedulerType;
+  precision: Precision;
+  maxGradNorm: number;
+  gradientCheckpointing: boolean;
+  trainOnCompletionsOnly: boolean;
+  targetModules: string[] | null;
 }
 
 export interface ResourceEstimate {
