@@ -1,0 +1,54 @@
+<dt-page-header title="Platform Settings" subtitle="Platform configuration and system preferences.">
+  <dt-button variant="primary" [icon]="saved() ? 'check' : 'settings'" [loading]="saving()" (clicked)="save()">{{ saved() ? 'Saved' : 'Save changes' }}</dt-button>
+</dt-page-header>
+
+@if (error(); as message) {
+  <dt-error-banner [message]="message" (retry)="loadSettings()" />
+} @else if (loading()) {
+  <dt-loading label="Loading settings..." />
+} @else {
+  @if (saveError()) {
+    <p class="settings__save-error">{{ saveError() }}</p>
+  }
+
+  <div class="settings-grid">
+    <div class="dt-card settings-section">
+      <span class="text-card-title">General</span>
+      <label class="settings-field">
+        <span class="text-label">Platform name</span>
+        <input type="text" [value]="platformName()" (input)="platformName.set($any($event.target).value)" />
+      </label>
+      <label class="settings-field">
+        <span class="text-label">MLflow tracking URL</span>
+        <input type="text" [value]="mlflowTrackingUrl()" (input)="mlflowTrackingUrl.set($any($event.target).value)" />
+      </label>
+    </div>
+
+    <div class="dt-card settings-section">
+      <span class="text-card-title">Hardware</span>
+      <label class="settings-toggle">
+        <span>
+          <span class="text-label">GPU acceleration</span>
+          <span class="text-helper">Use CUDA for training and inference when available.</span>
+        </span>
+        <input type="checkbox" [checked]="gpuAcceleration()" (change)="gpuAcceleration.set($any($event.target).checked)" />
+      </label>
+      <div class="settings-info">
+        <dt-icon name="info" [size]="14" />
+        <span class="text-helper">GPU status is reported live on the Observability page. When no GPU is detected, training falls back to CPU automatically.</span>
+      </div>
+    </div>
+
+    <div class="dt-card settings-section">
+      <span class="text-card-title">Security</span>
+      <div class="settings-row">
+        <span class="text-label">Session timeout</span>
+        <span class="text-helper">8 hours</span>
+      </div>
+      <div class="settings-row">
+        <span class="text-label">Two-factor authentication</span>
+        <span class="text-helper">Not enforced</span>
+      </div>
+    </div>
+  </div>
+}

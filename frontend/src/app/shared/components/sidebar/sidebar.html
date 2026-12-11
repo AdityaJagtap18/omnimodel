@@ -1,0 +1,56 @@
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <dt-icon name="layers" [size]="20" />
+    <span class="sidebar__brand-name">OmniModel</span>
+  </div>
+
+  <div class="sidebar__workspace">
+    <span class="text-helper">{{ workspaceLabel }}</span>
+  </div>
+
+  <nav class="sidebar__nav">
+    @for (group of groupedItems; track group.section ?? $index) {
+      @if (group.section) {
+        <span class="sidebar__nav-section">{{ group.section }}</span>
+      }
+      @for (item of group.items; track item.route) {
+        <a
+          class="sidebar__nav-item"
+          [routerLink]="item.route"
+          routerLinkActive="sidebar__nav-item--active"
+        >
+          <dt-icon [name]="item.icon" [size]="16" />
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    }
+  </nav>
+
+  <div class="sidebar__spacer"></div>
+
+  @if (switchRoute) {
+    <a class="sidebar__switch" [routerLink]="switchRoute">
+      <dt-icon name="external-link" [size]="14" />
+      <span>{{ switchLabel }}</span>
+    </a>
+  }
+
+  <div class="sidebar__footer">
+    <button type="button" class="sidebar__user" (click)="toggleMenu()">
+      <span class="sidebar__avatar">{{ auth.currentUser$()?.avatarInitials }}</span>
+      <span class="sidebar__user-info">
+        <span class="sidebar__user-name">{{ auth.currentUser$()?.email }}</span>
+        <span class="sidebar__user-role">{{ auth.role() === 'admin' ? 'Administrator' : 'Member' }}</span>
+      </span>
+      <dt-icon name="chevron-down" [size]="14" />
+    </button>
+    @if (menuOpen) {
+      <div class="sidebar__menu">
+        <button type="button" class="sidebar__menu-item" (click)="logout()">
+          <dt-icon name="log-out" [size]="14" />
+          <span>Sign out</span>
+        </button>
+      </div>
+    }
+  </div>
+</aside>

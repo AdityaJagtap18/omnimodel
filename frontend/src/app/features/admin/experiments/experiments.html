@@ -1,0 +1,88 @@
+<dt-page-header title="Experiment Comparison" subtitle="Compare models, fine-tuning techniques, and evaluation metrics."></dt-page-header>
+
+@if (loaded() && all().length === 0) {
+  <div class="dt-card">
+    <dt-empty-state
+      icon="chart-line"
+      title="No completed experiments yet"
+      description="Launch a fine-tuning run from the Model Studio. Completed runs will appear here for comparison." />
+  </div>
+} @else {
+  <div class="exp-filters">
+    <label class="exp-filter">
+      <span class="text-label">Base Model</span>
+      <select [ngModel]="baseModelFilter()" (ngModelChange)="baseModelFilter.set($event)">
+        @for (f of baseModelFilters(); track f) {
+          <option [value]="f">{{ f }}</option>
+        }
+      </select>
+    </label>
+    <label class="exp-filter">
+      <span class="text-label">Method</span>
+      <select [ngModel]="methodFilter()" (ngModelChange)="methodFilter.set($event)">
+        @for (f of methodFilters(); track f) {
+          <option [value]="f">{{ f }}</option>
+        }
+      </select>
+    </label>
+    <label class="exp-filter">
+      <span class="text-label">Dataset</span>
+      <select [ngModel]="datasetFilter()" (ngModelChange)="datasetFilter.set($event)">
+        @for (f of datasetFilters(); track f) {
+          <option [value]="f">{{ f }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <div class="dt-card exp-table-card">
+    <dt-table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Experiment</th>
+          <th>Base Model</th>
+          <th>Method</th>
+          <th>Exact Match</th>
+          <th>F1 Score</th>
+          <th>JSON Validity</th>
+          <th>Latency (s)</th>
+          <th>VRAM (GB)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of filtered(); track e.id) {
+          <tr>
+            <td><input type="checkbox" [checked]="isSelected(e.id)" (change)="toggle(e.id)" /></td>
+            <td class="text-mono">{{ e.id }}</td>
+            <td>{{ e.baseModelName }}</td>
+            <td>{{ e.method }}</td>
+            <td>{{ e.exactMatch ?? '—' }}</td>
+            <td class="exp-table__f1">{{ e.evalF1 ?? '—' }}</td>
+            <td>{{ e.jsonValidity ?? '—' }}</td>
+            <td>{{ e.latencyMs != null ? (e.latencyMs / 1000).toFixed(1) : '—' }}</td>
+            <td>{{ (e.peakVramGb | number: '1.0-2') ?? '—' }}</td>
+          </tr>
+        }
+      </tbody>
+    </dt-table>
+  </div>
+
+  <div class="exp-charts">
+    <div class="dt-card exp-chart">
+      <span class="text-card-title">F1 Score Comparison</span>
+      <dt-bar-chart [items]="f1Bars()" [max]="1" [height]="180" />
+    </div>
+    <div class="dt-card exp-chart">
+      <span class="text-card-title">Metric Radar (Normalized)</span>
+      <div class="exp-chart__radar">
+        <dt-radar-chart [labels]="radarLabels" [series]="radarSeries()" [size]="240" />
+      </div>
+      <div class="exp-chart__legend">
+        @for (s of radarSeries(); track s.name) {
+          <span><span class="dot" [style.background]="s.color"></span>{{ s.name }}</span>
+        }
+      </div>
+    </div>
+  </div>
+}

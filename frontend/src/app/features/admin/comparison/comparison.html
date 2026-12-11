@@ -1,0 +1,267 @@
+<dt-page-header title="Evaluation Lab" subtitle="Quick Comparison: benchmark a base model against a fine-tuned version on a shared prompt, or run a reproducible Benchmark Evaluation over a dataset.">
+  @if (tab() === 'quick') {
+    <dt-button variant="primary" icon="zap" [loading]="running()" (clicked)="run()">Run Comparison</dt-button>
+  }
+</dt-page-header>
+
+<div class="eval-tabs">
+  <button type="button" class="eval-tab" [class.eval-tab--active]="tab() === 'quick'" (click)="selectTab('quick')">Quick Comparison</button>
+  <button type="button" class="eval-tab" [class.eval-tab--active]="tab() === 'benchmark'" (click)="selectTab('benchmark')">Benchmark Evaluation</button>
+</div>
+
+@if (tab() === 'quick') {
+  <div class="comp-selectors">
+    <dt-model-selector label="Base Model" [options]="baseModelOptions" [(value)]="baseModelId" />
+    <dt-icon name="arrow-right" [size]="16" />
+    <dt-model-selector label="Trained Model" [options]="trainedModelOptions" [(value)]="trainedModelId" />
+  </div>
+
+  <div class="dt-card comp-prompt">
+    <textarea rows="2" [ngModel]="prompt()" (ngModelChange)="prompt.set($event)" placeholder="Enter a benchmark prompt..."></textarea>
+  </div>
+
+  @if (error()) {
+    <dt-error-banner [message]="error()" (retry)="run()" />
+  }
+
+  @if (running()) {
+    <div class="dt-card comp-loading"><dt-loading label="Running inference on both models" /></div>
+  } @else if (result(); as r) {
+    <div class="comp-grid">
+      <div class="dt-card comp-panel">
+        <span class="text-card-title">{{ r.base.modelLabel }}</span>
+        <pre class="comp-panel__response text-mono">{{ r.base.response }}</pre>
+        <div class="comp-panel__meta">
+          <span class="text-helper">{{ (r.base.latencyMs / 1000).toFixed(1) }}s &middot; {{ r.base.tokenCount }} tokens</span>
+          @if (r.base.metrics) {
+            <span class="text-helper">EM {{ r.base.metrics.exactMatch }}</span>
+            <span class="text-helper">F1 {{ r.base.metrics.f1 }}</span>
+          }
+        </div>
+      </div>
+      <div class="dt-card comp-panel comp-panel--trained">
+        <span class="text-card-title">{{ r.trained.modelLabel }}</span>
+        <pre class="comp-panel__response text-mono">{{ r.trained.response }}</pre>
+        <div class="comp-panel__meta">
+          <span class="text-helper">{{ (r.trained.latencyMs / 1000).toFixed(1) }}s &middot; {{ r.trained.tokenCount }} tokens</span>
+          @if (r.trained.metrics) {
+            <span class="text-helper">EM {{ r.trained.metrics.exactMatch }}</span>
+            <span class="text-helper">F1 {{ r.trained.metrics.f1 }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  }
+} @else {
+  <div class="eval-layout">
+    <div class="dt-card eval-form">
+      <span class="text-card-title">New Benchmark Evaluation</span>
+
+      <label class="ev-field">
+        <span class="text-label">Run name *</span>
+        <input type="text" placeholder="invoice-extraction-lora-v3-vs-base" [ngModel]="runName()" (ngModelChange)="runName.set($event)" />
+      </label>
+
+      <div class="ev-row">
+        <label class="ev-field">
+          <span class="text-label">Dataset *</span>
+          <select [ngModel]="selectedDatasetId()" (ngModelChange)="selectedDatasetId.set($event)">
+            <option value="" disabled>Select an uploaded dataset</option>
+            @for (d of datasets(); track d.id) {
+              <option [value]="d.id">{{ d.name }} ({{ d.rowCount }} rows)</option>
+            }
+          </select>
+        </label>
+        <label class="ev-field ev-field--file">
+          <span class="text-label">Upload dataset (JSONL/CSV)</span>
+          <input type="file" accept=".jsonl,.csv" (change)="onFileSelected($event)" />
+        </label>
+      </div>
+      @if (uploadingDataset()) {
+        <span class="text-helper">Uploading and validating...</span>
+      }
+      @if (uploadError()) {
+        <dt-error-banner [message]="uploadError()" />
+      }
+      @if (uploadIssues().length > 0) {
+        <div class="ev-issues">
+          <span class="text-helper">{{ uploadIssues().length }} row(s) had issues (still loaded any usable rows):</span>
+          @for (issue of uploadIssues().slice(0, 5); track issue.row) {
+            <span class="text-helper">Row {{ issue.row }}: {{ issue.message }}</span>
+          }
+        </div>
+      }
+
+      <div class="ev-row">
+        <label class="ev-field">
+          <span class="text-label">Task type *</span>
+          <select [ngModel]="selectedTaskType()" (ngModelChange)="onTaskTypeChange($event)">
+            @for (t of taskTypes; track t.id) {
+              <option [value]="t.id">{{ t.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="ev-field">
+          <span class="text-label">Evaluation mode *</span>
+          <select [ngModel]="selectedMode()" (ngModelChange)="selectedMode.set($event)">
+            @for (m of evalModes; track m.id) {
+              <option [value]="m.id">{{ m.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <div class="ev-row">
+        <dt-model-selector label="Baseline model" [options]="allModelOptions" [(value)]="benchBaselineId" />
+        <dt-icon name="arrow-right" [size]="16" />
+        <dt-model-selector label="Candidate model" [options]="allModelOptions" [(value)]="benchCandidateId" />
+      </div>
+
+      <label class="ev-field ev-field--narrow">
+        <span class="text-label">Sample limit</span>
+        <input type="number" min="1" max="500" [ngModel]="sampleLimit()" (ngModelChange)="sampleLimit.set(+$event)" />
+      </label>
+
+      <div class="ev-field">
+        <span class="text-label">Metrics ({{ selectedMetrics().size }} enabled)</span>
+        <div class="ev-metrics">
+          @for (m of availableMetrics(); track m.name) {
+            <label class="ev-metric-chip" [class.ev-metric-chip--on]="selectedMetrics().has(m.name)">
+              <input type="checkbox" [checked]="selectedMetrics().has(m.name)" (change)="toggleMetric(m.name)" />
+              <span>{{ m.name }}</span>
+            </label>
+          }
+          @if (availableMetrics().length === 0) {
+            <span class="text-helper">No metrics apply to this task type.</span>
+          }
+        </div>
+      </div>
+
+      @if (createError()) {
+        <dt-error-banner [message]="createError()" />
+      }
+
+      <dt-button variant="primary" icon="play" [loading]="creatingRun()" (clicked)="launchRun()">Launch Evaluation</dt-button>
+    </div>
+
+    <div class="dt-card eval-history">
+      <span class="text-card-title">Evaluation History</span>
+      <dt-table>
+        <thead>
+          <tr><th>Run</th><th>Status</th><th>Mode</th><th>Samples</th><th>Created</th></tr>
+        </thead>
+        <tbody>
+          @for (r of runs(); track r.id) {
+            <tr (click)="selectRun(r.id)" [class.eval-row--selected]="selectedRunId() === r.id">
+              <td>{{ r.name }} <span class="text-helper">({{ r.id }})</span></td>
+              <td><dt-status-badge [status]="r.status" /></td>
+              <td>{{ r.evaluationMode }}</td>
+              <td>{{ r.sampleCount ?? '—' }}</td>
+              <td>{{ r.createdAt | date: 'short' }}</td>
+            </tr>
+          }
+          @if (runs().length === 0) {
+            <tr><td colspan="5" class="text-helper">No evaluation runs yet.</td></tr>
+          }
+        </tbody>
+      </dt-table>
+    </div>
+
+    @if (selectedRunId()) {
+      <div class="dt-card eval-detail">
+        @if (loadingDetail()) {
+          <dt-loading label="Loading run..." />
+        } @else if (runDetail(); as detail) {
+          <div class="eval-detail__header">
+            <div>
+              <span class="text-card-title">{{ detail.run.name }}</span>
+              <div class="text-helper">
+                {{ detail.run.baselineModelLabel ?? detail.run.baselineModelId }} vs {{ detail.run.candidateModelLabel ?? detail.run.candidateModelId }}
+                &middot; {{ detail.run.taskType }} &middot; {{ detail.run.evaluationMode }}
+              </div>
+            </div>
+            <dt-status-badge [status]="detail.run.status" />
+            @if (detail.run.status === 'queued' || detail.run.status === 'running') {
+              <dt-button variant="ghost" icon="x" (clicked)="cancelSelectedRun()">Cancel</dt-button>
+            }
+          </div>
+
+          @if (detail.run.status === 'failed' && detail.run.error) {
+            <dt-error-banner [message]="detail.run.error" />
+          }
+
+          @if (detail.comparisons.length > 0) {
+            <div class="eval-metric-cards">
+              @for (c of detail.comparisons; track c.metricName) {
+                <dt-metric-card
+                  [label]="c.metricName"
+                  [value]="formatMetricValue(c.candidateScore, 'fraction')"
+                  [trend]="c.absoluteDiff !== null ? (c.absoluteDiff >= 0 ? '+' : '') + c.absoluteDiff.toFixed(3) : ''"
+                />
+              }
+            </div>
+
+            <dt-table>
+              <thead>
+                <tr>
+                  <th>Metric</th><th>Baseline</th><th>Candidate</th><th>Diff</th><th>Rel %</th>
+                  <th>Improved/Regressed/Tied</th><th>Test</th><th>p-value</th><th>p (Holm)</th><th>CI</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of detail.comparisons; track c.metricName) {
+                  <tr>
+                    <td>{{ c.metricName }}</td>
+                    <td>{{ formatMetricValue(c.baselineScore, null) }}</td>
+                    <td>{{ formatMetricValue(c.candidateScore, null) }}</td>
+                    <td>{{ c.absoluteDiff !== null ? c.absoluteDiff.toFixed(3) : '—' }}</td>
+                    <td>{{ c.relativePct !== null ? (c.relativePct * 100).toFixed(1) + '%' : 'n/a' }}</td>
+                    <td>{{ c.nImproved }} / {{ c.nRegressed }} / {{ c.nTied }}</td>
+                    <td>{{ c.testMethod ?? '—' }}</td>
+                    <td>{{ c.pValue !== null ? c.pValue.toFixed(4) : '—' }}</td>
+                    <td>{{ c.pValueCorrected !== null ? c.pValueCorrected.toFixed(4) : '—' }}</td>
+                    <td>{{ c.ciLow !== null && c.ciHigh !== null ? '[' + c.ciLow.toFixed(3) + ', ' + c.ciHigh.toFixed(3) + ']' : '—' }}</td>
+                  </tr>
+                  @if (c.assumptionsNote) {
+                    <tr><td colspan="10" class="text-helper">{{ c.metricName }}: {{ c.assumptionsNote }}</td></tr>
+                  }
+                }
+              </tbody>
+            </dt-table>
+          } @else if (detail.run.status === 'completed') {
+            <span class="text-helper">No paired comparisons were computed (no metric had calculated values on both sides for the same example).</span>
+          }
+
+          @if (runExamples().length > 0) {
+            <div class="eval-examples">
+              <div class="eval-examples__header">
+                <span class="text-card-title">Per-Example Results</span>
+                <select [ngModel]="exampleFilter()" (ngModelChange)="exampleFilter.set($event)">
+                  <option value="all">All</option>
+                  <option value="baseline">Baseline only</option>
+                  <option value="candidate">Candidate only</option>
+                </select>
+              </div>
+              <dt-table>
+                <thead>
+                  <tr><th>Example</th><th>Role</th><th>Output</th><th>Latency</th><th>Error</th></tr>
+                </thead>
+                <tbody>
+                  @for (ex of filteredExamples(); track ex.exampleKey + ex.modelRole) {
+                    <tr>
+                      <td>{{ ex.exampleKey }}</td>
+                      <td>{{ ex.modelRole }}</td>
+                      <td class="eval-examples__output">{{ ex.outputText ?? '—' }}</td>
+                      <td>{{ ex.latencyMs !== null ? (ex.latencyMs / 1000).toFixed(1) + 's' : '—' }}</td>
+                      <td>{{ ex.error ?? '' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </dt-table>
+            </div>
+          }
+        }
+      </div>
+    }
+  </div>
+}

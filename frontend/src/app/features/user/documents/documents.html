@@ -1,0 +1,85 @@
+<dt-page-header title="Documents" subtitle="Upload and manage the documents you chat with.">
+  <dt-button variant="primary" icon="upload" [loading]="uploading()" (clicked)="triggerUpload()">Upload document</dt-button>
+  <input type="file" #fileInput hidden (change)="onFileSelected($event)" accept=".pdf,.docx,.txt" />
+</dt-page-header>
+
+@if (uploadError()) {
+  <p class="documents__upload-error">{{ uploadError() }}</p>
+}
+
+@if (error(); as message) {
+  <dt-error-banner [message]="message" (retry)="load()" />
+} @else {
+  <div class="dt-card">
+    @if (loading()) {
+      <dt-loading label="Loading documents..." />
+    } @else if (documents().length === 0) {
+      <dt-empty-state icon="documents" title="No documents yet" description="Upload a PDF, DOCX or TXT file. It's parsed and chunked automatically." />
+    } @else {
+      <dt-table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Size</th>
+            <th>Uploaded</th>
+            <th>Status</th>
+            <th></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (doc of documents(); track doc.id) {
+            <tr>
+              <td class="documents__name"><dt-icon name="file-text" [size]="14" />{{ doc.name }}</td>
+              <td>{{ doc.fileType.toUpperCase() }}</td>
+              <td>{{ humanSize(doc.sizeBytes) }}</td>
+              <td class="text-helper">{{ doc.uploadedAt.slice(0, 10) }}</td>
+              <td><dt-status-badge [status]="doc.status" /></td>
+              <td>
+                <button type="button" class="documents__view" (click)="openDetails(doc)">
+                  <dt-icon name="eye" [size]="14" /> View
+                </button>
+              </td>
+              <td>
+                <button type="button" class="documents__delete" (click)="remove(doc.id)">
+                  <dt-icon name="trash" [size]="14" />
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </dt-table>
+    }
+  </div>
+}
+
+<dt-modal [open]="selected() !== null" [title]="selected()?.name || ''" [width]="640" (close)="closeDetails()">
+  @if (selected(); as d) {
+    <div class="documents-detail">
+      <div class="documents-detail__stats">
+        <div><span class="text-label">Status</span><span class="text-card-title"><dt-status-badge [status]="d.status" /></span></div>
+        <div><span class="text-label">Size</span><span class="text-card-title">{{ humanSize(d.sizeBytes) }}</span></div>
+        <div><span class="text-label">Chunks</span><span class="text-card-title">{{ d.chunkCount }}</span></div>
+      </div>
+
+      @if (d.status === 'needs_ocr') {
+        <dt-empty-state icon="documents" title="No extractable text" description="This file has no text layer (likely a scanned document). OCR isn't implemented yet, so it cannot be chunked or searched." />
+      } @else if (d.status === 'failed') {
+        <dt-empty-state icon="documents" title="Processing failed" description="The file could not be parsed. It may be corrupt or password-protected." />
+      } @else if (d.chunkPreview.length > 0) {
+        <div class="documents-detail__preview">
+          <span class="text-label">Preview (first {{ d.chunkPreview.length }} chunks)</span>
+          @for (chunk of d.chunkPreview; track chunk.chunkIndex) {
+            <div class="documents-detail__chunk">
+              <span class="text-helper">{{ chunk.pageNumber !== null ? 'Page ' + chunk.pageNumber : 'Chunk ' + (chunk.chunkIndex + 1) }}</span>
+              <p>{{ chunk.text }}</p>
+            </div>
+          }
+        </div>
+      } @else {
+        <dt-empty-state icon="documents" title="Still processing" description="Chunks will appear here once background processing finishes." />
+      }
+    </div>
+  }
+</dt-modal>

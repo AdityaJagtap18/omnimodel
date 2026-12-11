@@ -1,0 +1,114 @@
+<div class="chat-page">
+  <aside class="chat-side">
+    <div class="chat-side__header">
+      <span class="text-label">User Workspace</span>
+    </div>
+    <dt-button variant="primary" icon="plus" (clicked)="newConversation()" style="margin: 0 var(--space-3) var(--space-3)">New conversation</dt-button>
+    <div class="chat-side__list">
+      @for (conv of conversations(); track conv.id) {
+        <button
+          type="button"
+          class="chat-side__item"
+          [class.chat-side__item--active]="conv.id === chat.activeConversationId$()"
+          (click)="selectConversation(conv.id)"
+        >
+          <dt-icon name="message-square" [size]="14" />
+          <span class="chat-side__item-text">
+            <span class="chat-side__item-title">{{ conv.title }}</span>
+            <span class="text-helper">{{ conv.updatedAt }}</span>
+          </span>
+        </button>
+      }
+    </div>
+  </aside>
+
+  <section class="chat-main">
+    <header class="chat-main__header">
+      <div>
+        <h1 class="text-page-title">Chat</h1>
+        <p class="text-page-subtitle">Ask questions, upload documents and get answers from the selected model.</p>
+      </div>
+      <dt-model-selector [options]="modelOptions" [(value)]="modelId" />
+    </header>
+
+    <div class="chat-main__scroll">
+      @if (!activeConversation() || activeConversation()!.messages.length === 0) {
+        <dt-empty-state icon="chat" title="Start a conversation" description="Upload a document or ask a question to begin." />
+      }
+      @for (message of activeConversation()?.messages; track message.id) {
+        <div class="chat-msg" [class.chat-msg--user]="message.role === 'user'">
+          <div class="chat-msg__avatar">
+            <dt-icon [name]="message.role === 'user' ? 'user' : 'robot'" [size]="14" />
+          </div>
+          <div class="chat-msg__bubble">
+            @if (message.document) {
+              <div class="chat-msg__doc">
+                <dt-icon name="file-text" [size]="16" />
+                <span>
+                  <span class="chat-msg__doc-name">{{ message.document.name }}</span>
+                  <span class="text-helper"> {{ message.document.fileType }} &middot; {{ message.document.sizeLabel }}</span>
+                </span>
+              </div>
+            }
+            @if (message.contentFormat === 'json') {
+              <pre class="chat-msg__json text-mono">{{ message.content }}</pre>
+            } @else {
+              <p>{{ message.content }}</p>
+            }
+            @if (message.citations?.length) {
+              <div class="chat-msg__citations">
+                @for (citation of message.citations; track $index) {
+                  <span class="chat-msg__citation text-helper">
+                    <dt-icon name="file-text" [size]="12" />
+                    {{ citation.documentName }}@if (citation.page !== null) {, p. {{ citation.page }}}
+                  </span>
+                }
+              </div>
+            }
+            <span class="chat-msg__time text-helper">{{ message.timestamp }}</span>
+          </div>
+        </div>
+      }
+      @if (sending()) {
+        <div class="chat-msg">
+          <div class="chat-msg__avatar"><dt-icon name="robot" [size]="14" /></div>
+          <div class="chat-msg__bubble"><dt-loading label="Thinking" /></div>
+        </div>
+      }
+      <div #scrollAnchor></div>
+    </div>
+
+    <div class="chat-main__composer">
+      @if (sendError()) {
+        <dt-error-banner [message]="sendError()" />
+      }
+      @if (uploadingDocument()) {
+        <div class="chat-composer__doc">
+          <dt-loading label="Processing document..." />
+        </div>
+      } @else if (pendingDocument()) {
+        <div class="chat-composer__doc">
+          <dt-icon name="file-text" [size]="14" />
+          <span>{{ pendingDocument()!.name }}</span>
+          <button type="button" (click)="clearDocument()"><dt-icon name="x" [size]="12" /></button>
+        </div>
+      }
+      <div class="chat-composer__row">
+        <button type="button" class="chat-composer__attach" (click)="triggerUpload()">
+          <dt-icon name="paperclip" [size]="16" />
+        </button>
+        <input type="file" #fileInput hidden (change)="onFileSelected($event)" accept=".pdf,.docx,.txt" />
+        <textarea
+          rows="1"
+          placeholder="Ask a question..."
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event)"
+          (keydown.enter)="onEnter($event)"
+        ></textarea>
+        <button type="button" class="chat-composer__send" [disabled]="!draft().trim()" (click)="send()">
+          <dt-icon name="send" [size]="16" />
+        </button>
+      </div>
+    </div>
+  </section>
+</div>

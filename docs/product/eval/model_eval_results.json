@@ -1,0 +1,559 @@
+{
+  "run_started_at": "2026-12-10T11:42:43.581229+00:00",
+  "run_finished_at": "2026-12-10T11:47:13.469802+00:00",
+  "base_model_id": "qwen2.5-1.5b-instruct",
+  "evaluated_trained_models": [
+    "qwen2.5-1.5b-instruct-exp-012",
+    "qwen2.5-1.5b-instruct-exp-011",
+    "qwen2.5-1.5b-instruct-exp-009"
+  ],
+  "test_case_count": 6,
+  "results": [
+    {
+      "case_id": "arith-1",
+      "category": "arithmetic",
+      "prompt": "What is 6 plus 7? Answer with just the number.",
+      "expected_substrings": [
+        "13"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "13",
+      "latency_ms": 9248.607397079468,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-1",
+      "category": "arithmetic",
+      "prompt": "What is 6 plus 7? Answer with just the number.",
+      "expected_substrings": [
+        "13"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-012",
+      "model_label": "Qwen2.5 1.5B Instruct (LORA)",
+      "response": "13",
+      "latency_ms": 4507.013559341431,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-2",
+      "category": "arithmetic",
+      "prompt": "What is 9 plus 8? Answer with just the number.",
+      "expected_substrings": [
+        "17"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "17",
+      "latency_ms": 6499.013662338257,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-2",
+      "category": "arithmetic",
+      "prompt": "What is 9 plus 8? Answer with just the number.",
+      "expected_substrings": [
+        "17"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-012",
+      "model_label": "Qwen2.5 1.5B Instruct (LORA)",
+      "response": "17",
+      "latency_ms": 3924.516201019287,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-3",
+      "category": "arithmetic",
+      "prompt": "What is 15 minus 6? Answer with just the number.",
+      "expected_substrings": [
+        "9"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "9",
+      "latency_ms": 6483.901262283325,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "arith-3",
+      "category": "arithmetic",
+      "prompt": "What is 15 minus 6? Answer with just the number.",
+      "expected_substrings": [
+        "9"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-012",
+      "model_label": "Qwen2.5 1.5B Instruct (LORA)",
+      "response": "9",
+      "latency_ms": 4072.1981525421143,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "fact-1",
+      "category": "factual",
+      "prompt": "What is the capital of France?",
+      "expected_substrings": [
+        "paris"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "Paris",
+      "latency_ms": 6482.788801193237,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "fact-1",
+      "category": "factual",
+      "prompt": "What is the capital of France?",
+      "expected_substrings": [
+        "paris"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-012",
+      "model_label": "Qwen2.5 1.5B Instruct (LORA)",
+      "response": "Paris",
+      "latency_ms": 3797.0588207244873,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "fact-2",
+      "category": "factual",
+      "prompt": "What is the capital of Japan?",
+      "expected_substrings": [
+        "tokyo"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "Tokyo",
+      "latency_ms": 6224.313974380493,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "fact-2",
+      "category": "factual",
+      "prompt": "What is the capital of Japan?",
+      "expected_substrings": [
+        "tokyo"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-012",
+      "model_label": "Qwen2.5 1.5B Instruct (LORA)",
+      "response": "Tokyo",
+      "latency_ms": 3895.0071334838867,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "fact-3",
+      "category": "factual",
+      "prompt": "How many days are in a week?",
+      "expected_substrings": [
+        "7",
+        "seven"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "There are 7 days in a week.",
+      "latency_ms": 6425.048351287842,
+      "token_count": 10,
+      "correct": true
+    },
+    {
+      "case_id": "fact-3",
+      "category": "factual",
+      "prompt": "How many days are in a week?",
+      "expected_substrings": [
+        "7",
+        "seven"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-012",
+      "model_label": "Qwen2.5 1.5B Instruct (LORA)",
+      "response": "There are 7 days in a week.",
+      "latency_ms": 4420.5992221832275,
+      "token_count": 10,
+      "correct": true
+    },
+    {
+      "case_id": "arith-1",
+      "category": "arithmetic",
+      "prompt": "What is 6 plus 7? Answer with just the number.",
+      "expected_substrings": [
+        "13"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "13",
+      "latency_ms": 6299.354791641235,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-1",
+      "category": "arithmetic",
+      "prompt": "What is 6 plus 7? Answer with just the number.",
+      "expected_substrings": [
+        "13"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-011",
+      "model_label": "Qwen2.5 1.5B Instruct (FULL)",
+      "response": "13",
+      "latency_ms": 15365.59247970581,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-2",
+      "category": "arithmetic",
+      "prompt": "What is 9 plus 8? Answer with just the number.",
+      "expected_substrings": [
+        "17"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "17",
+      "latency_ms": 6362.044334411621,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-2",
+      "category": "arithmetic",
+      "prompt": "What is 9 plus 8? Answer with just the number.",
+      "expected_substrings": [
+        "17"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-011",
+      "model_label": "Qwen2.5 1.5B Instruct (FULL)",
+      "response": "17",
+      "latency_ms": 13723.8028049469,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-3",
+      "category": "arithmetic",
+      "prompt": "What is 15 minus 6? Answer with just the number.",
+      "expected_substrings": [
+        "9"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "9",
+      "latency_ms": 6315.59419631958,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "arith-3",
+      "category": "arithmetic",
+      "prompt": "What is 15 minus 6? Answer with just the number.",
+      "expected_substrings": [
+        "9"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-011",
+      "model_label": "Qwen2.5 1.5B Instruct (FULL)",
+      "response": "9",
+      "latency_ms": 11957.06033706665,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "fact-1",
+      "category": "factual",
+      "prompt": "What is the capital of France?",
+      "expected_substrings": [
+        "paris"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "Paris",
+      "latency_ms": 6530.175685882568,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "fact-1",
+      "category": "factual",
+      "prompt": "What is the capital of France?",
+      "expected_substrings": [
+        "paris"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-011",
+      "model_label": "Qwen2.5 1.5B Instruct (FULL)",
+      "response": "Paris",
+      "latency_ms": 11977.270364761353,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "fact-2",
+      "category": "factual",
+      "prompt": "What is the capital of Japan?",
+      "expected_substrings": [
+        "tokyo"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "Tokyo",
+      "latency_ms": 6405.26556968689,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "fact-2",
+      "category": "factual",
+      "prompt": "What is the capital of Japan?",
+      "expected_substrings": [
+        "tokyo"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-011",
+      "model_label": "Qwen2.5 1.5B Instruct (FULL)",
+      "response": "Tokyo",
+      "latency_ms": 14931.329011917114,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "fact-3",
+      "category": "factual",
+      "prompt": "How many days are in a week?",
+      "expected_substrings": [
+        "7",
+        "seven"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "There are 7 days in a week.",
+      "latency_ms": 6600.054979324341,
+      "token_count": 10,
+      "correct": true
+    },
+    {
+      "case_id": "fact-3",
+      "category": "factual",
+      "prompt": "How many days are in a week?",
+      "expected_substrings": [
+        "7",
+        "seven"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-011",
+      "model_label": "Qwen2.5 1.5B Instruct (FULL)",
+      "response": "7 days",
+      "latency_ms": 12642.905950546265,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-1",
+      "category": "arithmetic",
+      "prompt": "What is 6 plus 7? Answer with just the number.",
+      "expected_substrings": [
+        "13"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "13",
+      "latency_ms": 6483.689785003662,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-1",
+      "category": "arithmetic",
+      "prompt": "What is 6 plus 7? Answer with just the number.",
+      "expected_substrings": [
+        "13"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-009",
+      "model_label": "Qwen2.5 1.5B Instruct (QLORA)",
+      "response": "13",
+      "latency_ms": 3868.9961433410645,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-2",
+      "category": "arithmetic",
+      "prompt": "What is 9 plus 8? Answer with just the number.",
+      "expected_substrings": [
+        "17"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "17",
+      "latency_ms": 6525.254964828491,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-2",
+      "category": "arithmetic",
+      "prompt": "What is 9 plus 8? Answer with just the number.",
+      "expected_substrings": [
+        "17"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-009",
+      "model_label": "Qwen2.5 1.5B Instruct (QLORA)",
+      "response": "17",
+      "latency_ms": 4233.858108520508,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "arith-3",
+      "category": "arithmetic",
+      "prompt": "What is 15 minus 6? Answer with just the number.",
+      "expected_substrings": [
+        "9"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "9",
+      "latency_ms": 6449.4383335113525,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "arith-3",
+      "category": "arithmetic",
+      "prompt": "What is 15 minus 6? Answer with just the number.",
+      "expected_substrings": [
+        "9"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-009",
+      "model_label": "Qwen2.5 1.5B Instruct (QLORA)",
+      "response": "9",
+      "latency_ms": 3769.906997680664,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "fact-1",
+      "category": "factual",
+      "prompt": "What is the capital of France?",
+      "expected_substrings": [
+        "paris"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "Paris",
+      "latency_ms": 6188.819169998169,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "fact-1",
+      "category": "factual",
+      "prompt": "What is the capital of France?",
+      "expected_substrings": [
+        "paris"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-009",
+      "model_label": "Qwen2.5 1.5B Instruct (QLORA)",
+      "response": "Paris",
+      "latency_ms": 3728.971242904663,
+      "token_count": 2,
+      "correct": true
+    },
+    {
+      "case_id": "fact-2",
+      "category": "factual",
+      "prompt": "What is the capital of Japan?",
+      "expected_substrings": [
+        "tokyo"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "Tokyo",
+      "latency_ms": 6367.976903915405,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "fact-2",
+      "category": "factual",
+      "prompt": "What is the capital of Japan?",
+      "expected_substrings": [
+        "tokyo"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-009",
+      "model_label": "Qwen2.5 1.5B Instruct (QLORA)",
+      "response": "Tokyo",
+      "latency_ms": 3929.3508529663086,
+      "token_count": 3,
+      "correct": true
+    },
+    {
+      "case_id": "fact-3",
+      "category": "factual",
+      "prompt": "How many days are in a week?",
+      "expected_substrings": [
+        "7",
+        "seven"
+      ],
+      "role": "base",
+      "model_id": "qwen2.5-1.5b-instruct",
+      "model_label": "Qwen2.5 1.5B Instruct (Untrained)",
+      "response": "There are 7 days in a week.",
+      "latency_ms": 6381.79612159729,
+      "token_count": 10,
+      "correct": true
+    },
+    {
+      "case_id": "fact-3",
+      "category": "factual",
+      "prompt": "How many days are in a week?",
+      "expected_substrings": [
+        "7",
+        "seven"
+      ],
+      "role": "trained",
+      "model_id": "qwen2.5-1.5b-instruct-exp-009",
+      "model_label": "Qwen2.5 1.5B Instruct (QLORA)",
+      "response": "There are 7 days in a week.",
+      "latency_ms": 3925.5127906799316,
+      "token_count": 10,
+      "correct": true
+    }
+  ]
+}

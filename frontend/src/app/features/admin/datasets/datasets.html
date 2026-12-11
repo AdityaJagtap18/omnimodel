@@ -1,0 +1,97 @@
+<dt-page-header title="Dataset Hub" subtitle="Manage and prepare datasets for fine-tuning and evaluation.">
+  <dt-button variant="primary" icon="upload" (clicked)="uploadOpen.set(true)">Upload Dataset</dt-button>
+</dt-page-header>
+
+@if (error(); as message) {
+  <dt-error-banner [message]="message" (retry)="load()" />
+} @else {
+  <div class="datasets-toolbar">
+    <span class="datasets-search">
+      <dt-icon name="search" [size]="14" />
+      <input type="text" placeholder="Search datasets..." [value]="search()" (input)="search.set($any($event.target).value)" />
+    </span>
+  </div>
+
+  <div class="dt-card">
+    @if (loading()) {
+      <dt-loading label="Loading datasets..." />
+    } @else if (filtered().length === 0) {
+      <dt-empty-state icon="dataset" title="No datasets yet" description="Upload a dataset to get started." />
+    } @else {
+      <dt-table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Samples</th>
+            <th>Format</th>
+            <th>Created At</th>
+            <th>Validation</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of filtered(); track d.id) {
+            <tr>
+              <td class="datasets__name"><dt-icon name="dataset" [size]="14" />{{ d.name }}</td>
+              <td>{{ d.type }}</td>
+              <td>{{ d.sampleCount !== null ? (d.sampleCount | number) : '—' }}</td>
+              <td>{{ d.format }}</td>
+              <td class="text-helper">{{ d.createdAt }}</td>
+              <td><dt-status-badge [status]="d.validationStatus" /></td>
+              <td>
+                <button type="button" class="datasets__view" (click)="openDetails(d)">
+                  <dt-icon name="eye" [size]="14" /> View
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </dt-table>
+    }
+  </div>
+}
+
+<dt-modal [open]="selected() !== null" [title]="selected()?.name || ''" [width]="640" (close)="closeDetails()">
+  @if (selected(); as d) {
+    <div class="dataset-detail">
+      <div class="dataset-detail__stats">
+        <div><span class="text-label">Samples</span><span class="text-card-title">{{ d.sampleCount !== null ? (d.sampleCount | number) : '—' }}</span></div>
+        <div><span class="text-label">Size</span><span class="text-card-title">{{ d.sizeOnDisk }}</span></div>
+        <div><span class="text-label">Format</span><span class="text-card-title">{{ d.format }}</span></div>
+        <div><span class="text-label">Validation</span><span class="text-card-title"><dt-status-badge [status]="d.validationStatus" /></span></div>
+      </div>
+
+      <dt-empty-state
+        icon="chart-bar"
+        title="Profiling not available yet"
+        description="Train/validation/test split, a data-quality score, version history and a content preview will appear here once dataset profiling is implemented. Nothing shown here today is fabricated." />
+    </div>
+  }
+</dt-modal>
+
+<dt-modal [open]="uploadOpen()" title="Upload Dataset" (close)="uploadOpen.set(false)">
+  <div class="dataset-upload">
+    @if (!pendingFile()) {
+      <div class="dataset-upload__drop" (click)="triggerUpload()">
+        <dt-icon name="upload" [size]="22" />
+        <span class="text-card-title">Click to choose a file</span>
+        <span class="text-helper">JSON, JSONL or CSV</span>
+      </div>
+    } @else {
+      <div class="dataset-upload__field">
+        <span class="text-label">File</span>
+        <span class="text-helper">{{ pendingFile()!.name }}</span>
+      </div>
+      <label class="dataset-upload__field">
+        <span class="text-label">Type</span>
+        <input type="text" [value]="uploadType()" (input)="uploadType.set($any($event.target).value)" placeholder="e.g. Invoice" />
+      </label>
+      @if (uploadError()) {
+        <p class="dataset-upload__error">{{ uploadError() }}</p>
+      }
+      <dt-button variant="primary" [loading]="uploading()" (clicked)="submitUpload()" style="width: 100%">Upload</dt-button>
+    }
+    <input type="file" #fileInput hidden (change)="onFileSelected($event)" accept=".json,.jsonl,.csv" />
+  </div>
+</dt-modal>

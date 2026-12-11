@@ -1,0 +1,43 @@
+<dt-page-header title="Model Deployment" subtitle="Which trained model is marked as the active one, and rolling back that choice.">
+  @if (deployedModels().length > 0) {
+    <dt-button variant="secondary" [loading]="rollingBack()" (clicked)="rollback()">Rollback</dt-button>
+  }
+</dt-page-header>
+
+@if (rollbackError()) {
+  <p class="deployments__error">{{ rollbackError() }}</p>
+}
+
+@if (deployedModels().length === 0) {
+  <div class="dt-card deployments-empty">
+    <dt-empty-state
+      icon="server"
+      title="No model deployed"
+      description="Deploy a trained model from the Model Hub's Trained Models tab to mark it as the active one. Real inference serving isn't implemented yet — this only tracks which model is designated active." />
+  </div>
+} @else {
+  <div class="dt-card">
+    <dt-table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Version</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of deployedModels(); track m.id) {
+          <tr>
+            <td class="deployments__name">{{ m.name }}</td>
+            <td class="text-mono">{{ m.version }}</td>
+            <td><dt-status-badge [status]="m.status" /></td>
+          </tr>
+        }
+      </tbody>
+    </dt-table>
+    <p class="text-helper deployments__note">
+      "Deployed" marks which trained model is the active one (a pointer swap) — it does not yet route real
+      inference requests. Real model-serving is a later phase.
+    </p>
+  </div>
+}

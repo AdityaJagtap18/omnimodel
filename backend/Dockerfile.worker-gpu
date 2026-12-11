@@ -1,0 +1,31 @@
+# Base image confirmed (not assumed) to detect and compute on this project's RTX 5060 Ti
+# (sm_120/Blackwell) in docs/phase-2/PHASE_2_0_HARDWARE_VALIDATION_REPORT.md, Stage 5 note --
+# see docs/backend/07-ml-execution-and-hardware.md §7.2/§7.6 for why a generic python:3.x image
+# is not used here.
+FROM pytorch/pytorch:2.8.0-cuda12.9-cudnn9-runtime
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libmagic1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+# torch/torchvision already ship in the base image above -- never pip-install torch here, it would
+# overwrite the base image's validated CUDA build with an unrelated one. Install only the app's
+# non-ML dependencies (same split as Dockerfile.worker-cpu, minus the already-present torch line).
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(sqlalchemy|alembic|pgvector)==' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^pydantic' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(fastapi|uvicorn)' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(passlib|bcrypt|pyjwt|python-multipart)==' requirements.txt)
+# Piped through a file, not $(...): python-magic's line carries a `; sys_platform != 'win32'`
+# marker and psycopg's carries a `[binary]` extra -- both would be mishandled by unquoted command
+# substitution (word-split, or glob-expanded by the shell), which breaks pip's parser.
+RUN grep -E '^(redis|rq)==|^python-magic==|^psycopg\[binary\]==' requirements.txt | pip install --no-cache-dir --timeout 300 --retries 10 -r /dev/stdin
+
+COPY requirements-gpu.txt .
+RUN pip install --no-cache-dir --timeout 300 --retries 10 -r requirements-gpu.txt
+
+COPY . .
+
+CMD ["rq", "worker", "--url", "redis://redis:6379/0", "gpu"]

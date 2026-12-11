@@ -1,0 +1,75 @@
+<div class="login">
+  <div class="login__panel login__panel--brand">
+    <div class="login__brand">
+      <dt-icon name="layers" [size]="24" />
+      <span class="login__brand-name">OmniModel</span>
+    </div>
+    <p class="login__brand-tag">Enterprise AI Model Lifecycle Platform</p>
+
+    <h1 class="login__headline">One platform. Your enterprise models.</h1>
+    <p class="login__brand-tag" style="margin-top: 4px">Customize, fine-tune, evaluate, deploy and manage enterprise AI models using your own data and infrastructure.</p>
+
+    <ul class="login__features">
+      <li><dt-icon name="layers" [size]="14" /> Model registration &amp; lineage</li>
+      <li><dt-icon name="sliders" [size]="14" /> Full fine-tuning, LoRA &amp; QLoRA</li>
+      <li><dt-icon name="chart-line" [size]="14" /> Evaluation &amp; benchmarking</li>
+      <li><dt-icon name="chat" [size]="14" /> Deployment &amp; grounded enterprise chat</li>
+    </ul>
+  </div>
+
+  <div class="login__panel login__panel--form">
+    <div class="login__form-wrap">
+      <h2 class="text-page-title">Sign in to OmniModel</h2>
+      <p class="text-page-subtitle">Access your workspace</p>
+
+      @if (errorMessage()) {
+        <div class="login__error">{{ errorMessage() }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="login__form">
+        <label class="login__field">
+          <span class="text-label">Email</span>
+          <span class="login__input-wrap">
+            <dt-icon name="mail" [size]="14" />
+            <input type="email" formControlName="email" placeholder="you@company.com" autocomplete="username" />
+          </span>
+          @if (form.controls.email.invalid && form.controls.email.touched) {
+            <span class="login__field-error">Enter a valid email address.</span>
+          }
+        </label>
+
+        <label class="login__field">
+          <span class="text-label">Password</span>
+          <span class="login__input-wrap">
+            <dt-icon name="lock" [size]="14" />
+            <input [type]="showPassword() ? 'text' : 'password'" formControlName="password" placeholder="••••••••" autocomplete="current-password" />
+            <button type="button" class="login__eye" (click)="togglePassword()">
+              <dt-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="14" />
+            </button>
+          </span>
+          @if (form.controls.password.invalid && form.controls.password.touched) {
+            <span class="login__field-error">Password must be at least 6 characters.</span>
+          }
+        </label>
+
+        <div class="login__row">
+          <label class="login__checkbox">
+            <input type="checkbox" formControlName="remember" />
+            <span class="text-helper">Remember me</span>
+          </label>
+          <a class="text-helper" href="javascript:void(0)">Forgot password?</a>
+        </div>
+
+        <dt-button variant="primary" [loading]="submitting()" (clicked)="submit()" style="width: 100%">
+          <span style="width:100%; display:inline-block; text-align:center">Sign in</span>
+        </dt-button>
+      </form>
+
+      <div class="login__divider"><span>or continue with</span></div>
+
+      <dt-button variant="secondary" [loading]="submitting()" (clicked)="demoLogin()" style="width: 100%">
+        <span style="width:100%; display:inline-block; text-align:center">Demo login (Admin Workspace)</span>
+      </dt-button>
+    </div>
+  </div>
+</div>

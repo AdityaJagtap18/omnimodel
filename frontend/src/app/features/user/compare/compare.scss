@@ -1,0 +1,129 @@
+.compare-selectors {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.compare-prompt {
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+
+  textarea {
+    width: 100%;
+    border: none;
+    outline: none;
+    resize: vertical;
+    font-size: var(--font-size-base);
+    font-family: inherit;
+    color: var(--color-text-primary);
+  }
+}
+
+.compare-prompt__doc {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.compare-loading,
+.compare-empty {
+  padding: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.compare-panel {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.compare-panel--trained {
+  border-color: var(--color-accent-300);
+}
+
+.compare-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.compare-panel__copy {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+
+  &:hover {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-primary);
+  }
+}
+
+.compare-panel__response {
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+  margin: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.compare-panel__meta {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.compare-eval {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.compare-eval__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+}
+
+.compare-eval__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.compare-eval__value {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.compare-eval__value--win {
+  color: var(--color-success-text);
+}

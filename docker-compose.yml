@@ -1,0 +1,165 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: docutune
+      POSTGRES_USER: docutune
+      POSTGRES_PASSWORD: docutune
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "5439:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docutune -d docutune"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6389:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://docutune:docutune@postgres:5432/docutune
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me}
+      STORAGE_ROOT: /data/storage
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4200}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    volumes:
+      - ./backend/storage:/data/storage
+    ports:
+      - "8010:8000"
+    restart: unless-stopped
+
+  worker-cpu:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker-cpu
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://docutune:docutune@postgres:5432/docutune
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_ROOT: /data/storage
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    volumes:
+      - ./backend/storage:/data/storage
+    restart: unless-stopped
+
+  mlflow:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.mlflow
+    environment:
+      # File-backed store inside the shared volume -- no separate Postgres schema needed for this
+      # phase; see docs/backend/08-docker-architecture.md §8.1/§8.3.
+      MLFLOW_BACKEND_STORE_URI: sqlite:////data/storage/mlflow/mlflow.db
+      MLFLOW_ARTIFACT_ROOT: /data/storage/mlflow/artifacts
+    volumes:
+      - ./backend/storage:/data/storage
+    ports:
+      - "5550:5000"
+    restart: unless-stopped
+
+  worker-gpu:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker-gpu
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mlflow:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql+psycopg://docutune:docutune@postgres:5432/docutune
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_ROOT: /data/storage
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    volumes:
+      - ./backend/storage:/data/storage
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  # Real CPU-fallback inference worker (docs/backend/07-ml-execution-and-hardware.md §7.4): reuses
+  # the worker-gpu image as-is (same torch/transformers/peft already installed -- Rule C, no new
+  # Dockerfile) but requests no GPU device and forces CUDA_VISIBLE_DEVICES="" so it can never touch
+  # the real GPU even by accident, listening to its own "cpu-inference" queue so it can run a
+  # sub-4B-model chat/compare request concurrently with an active training run on worker-gpu,
+  # instead of waiting in the single "gpu" queue behind it.
+  worker-cpu-inference:
+    image: docutune-worker-gpu
+    depends_on:
+      worker-gpu:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://docutune:docutune@postgres:5432/docutune
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_ROOT: /data/storage
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      CUDA_VISIBLE_DEVICES: ""
+    volumes:
+      - ./backend/storage:/data/storage
+    command: ["rq", "worker", "--url", "redis://redis:6379/0", "cpu-inference"]
+    restart: unless-stopped
+
+  # Phase 2.10 hardening: one-shot backup service per docs/backend/08-docker-architecture.md §8.9.
+  # Not part of `docker compose up` (no `restart` policy, nothing depends on it) -- run on demand
+  # via `docker compose run --rm backup`, or from a host cron job invoking the same command. Dumps
+  # go to ./backend/backups on the host, i.e. outside the pg_data volume itself: a backup that
+  # lives only inside the volume it's backing up isn't a backup.
+  backup:
+    image: pgvector/pgvector:pg16
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      PGPASSWORD: docutune
+    volumes:
+      - ./backend/backups:/backups
+    entrypoint: ["sh", "-c"]
+    command:
+      - 'pg_dump -h postgres -U docutune -d docutune -F c -f "/backups/docutune_$$(date +%Y%m%dT%H%M%S).dump"'
+
+volumes:
+  pg_data:
+  redis_data:
+  # artifact storage is a bind mount (./backend/storage, above) rather than a named volume: the
+  # api and win_worker.py run host-direct on Windows today (see docs/backend/01-repository-audit.md)
+  # and write real uploads there, so a container reads the exact files a host process wrote --
+  # a named Docker volume would be an invisible second copy of "the same" storage.

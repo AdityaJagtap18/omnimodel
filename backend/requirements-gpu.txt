@@ -1,0 +1,34 @@
+# Installed on top of the Dockerfile.worker-gpu base image (which already bundles a CUDA-matched
+# torch build -- see docs/phase-2/PHASE_2_0_HARDWARE_VALIDATION_REPORT.md). Never pip-install
+# torch/torchvision here: that would overwrite the base image's validated CUDA build.
+nvidia-ml-py==12.560.30
+
+# Real QLoRA/SFT training stack (Phase 2.7). Versions match docs/phase-2/
+# PHASE_2_0_HARDWARE_VALIDATION_REPORT.md §5's pinned set, already confirmed on this exact GPU's
+# sm_120/Blackwell kernels -- re-verified against this image's own torch 2.8.0+cu129 build by
+# Hardware Verification Stage 5 (docs/backend/07-ml-execution-and-hardware.md §7.6) before being
+# trusted for real training.
+transformers==5.10.2
+peft==0.22.0
+accelerate==1.16.0
+bitsandbytes==0.50.2
+mlflow-skinny==2.19.0
+
+# Phase 2.9: chat/compare inference needs retrieval_service.retrieve_for_document() to embed the
+# user's question for citation lookup (same package version api/worker-cpu already use for
+# document chunk embedding -- see requirements.txt -- so query and chunk vectors are produced by
+# the exact same library version).
+sentence-transformers==6.3.0
+
+# Evaluation Lab: the "evaluation_run" job kind runs on this same gpu queue/worker
+# (app/workers/jobs/evaluation.py -> app/evaluation/orchestrator.py) and needs the real metric
+# libraries app/evaluation/metrics/*.py import directly. Dockerfile.worker-gpu's earlier RUN lines
+# only grep specific package names out of requirements.txt, so these are not picked up there --
+# listed explicitly here instead of relying on a grep pattern match. scikit-learn/scipy are
+# intentionally NOT pinned here: this image's Python is 3.11 (unlike the host venv's 3.13), and it
+# already carries scikit-learn 1.9.1 / scipy 1.17.1 transitively via sentence-transformers, which
+# is new enough for everything app/evaluation/metrics/classification_metrics.py and
+# app/evaluation/statistics.py use -- pinning requirements.txt's 1.10.0/1.18.1 here would just fail
+# to resolve on this older Python.
+rouge-score==0.1.2
+sacrebleu==2.6.0

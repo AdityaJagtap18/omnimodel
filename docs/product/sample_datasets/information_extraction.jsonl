@@ -1,0 +1,3 @@
+{"id": "inv1", "input": "Extract the fields as a JSON object with keys name, total, date from this text: Invoice for Acme Corp, total amount due is 150.00, issued on 2024-03-01.", "expected_json": {"name": "Acme Corp", "total": 150.00, "date": "2024-03-01"}}
+{"id": "inv2", "input": "Extract the fields as a JSON object with keys name, total, date from this text: Invoice for Globex Inc, total amount due is 275.50, issued on 2024-04-15.", "expected_json": {"name": "Globex Inc", "total": 275.50, "date": "2024-04-15"}}
+{"id": "inv3", "input": "Extract the fields as a JSON object with keys name, total, date from this text: Invoice for Initech LLC, total amount due is 99.99, issued on 2024-05-20.", "expected_json": {"name": "Initech LLC", "total": 99.99, "date": "2024-05-20"}}

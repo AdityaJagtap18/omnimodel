@@ -1,0 +1,26 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libmagic1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# See Dockerfile.api for why: this host's outbound IPv6 path to PyPI is far slower than IPv4.
+RUN echo 'precedence ::ffff:0:0/96 100' >> /etc/gai.conf
+
+COPY requirements.txt .
+# See Dockerfile.api for why this is split into several smaller, independently-cached layers.
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(sqlalchemy|alembic|psycopg)==' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^pydantic' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(fastapi|uvicorn)' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(passlib|bcrypt|pyjwt|python-multipart)==' requirements.txt)
+# Piped through a file, not $(...): python-magic's line carries a `; sys_platform != 'win32'`
+# marker, and unquoted command substitution word-splits on its spaces, breaking pip's parser.
+RUN grep -E '^(redis|rq)==|^python-magic==' requirements.txt | pip install --no-cache-dir --timeout 300 --retries 10 -r /dev/stdin
+
+COPY . .
+
+# This image never installs torch/bitsandbytes (see docs/backend/08-docker-architecture.md §8.2) —
+# an accidental `import torch` in CPU-queue job code fails immediately here, not silently in a GPU worker.
+CMD ["rq", "worker", "--url", "redis://redis:6379/0", "default"]

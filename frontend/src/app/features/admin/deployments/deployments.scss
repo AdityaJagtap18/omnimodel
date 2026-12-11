@@ -1,0 +1,16 @@
+.deployments-empty {
+  padding: var(--space-4);
+}
+
+.deployments__name {
+  font-weight: var(--font-weight-medium);
+}
+
+.deployments__error {
+  color: var(--color-danger-text);
+  font-size: var(--font-size-sm);
+}
+
+.deployments__note {
+  padding: var(--space-3);
+}

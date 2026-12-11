@@ -1,0 +1,86 @@
+<dt-page-header title="Compare Models" subtitle="See how the base model and fine-tuned model respond to the same input.">
+  <dt-button variant="ghost" icon="trash" (clicked)="clear()" [disabled]="!result()">Clear comparison</dt-button>
+  <dt-button variant="primary" icon="zap" [loading]="running()" (clicked)="run()">Run Comparison</dt-button>
+</dt-page-header>
+
+<div class="compare-selectors">
+  <dt-model-selector label="Base Model" [options]="baseModelOptions" [(value)]="baseModelId" />
+  <dt-icon name="arrow-right" [size]="16" />
+  <dt-model-selector label="Trained Model" [options]="trainedModelOptions" [(value)]="trainedModelId" />
+</div>
+
+<div class="compare-prompt dt-card">
+  <textarea rows="2" [ngModel]="prompt()" (ngModelChange)="prompt.set($event)" placeholder="Enter a prompt to compare..."></textarea>
+</div>
+
+@if (error()) {
+  <dt-error-banner [message]="error()" (retry)="run()" />
+}
+
+@if (running()) {
+  <div class="compare-loading dt-card">
+    <dt-loading label="Running inference on both models" />
+  </div>
+} @else if (result()) {
+  <div class="compare-grid">
+    <div class="compare-panel dt-card">
+      <div class="compare-panel__header">
+        <span class="text-card-title">{{ result()!.base.modelLabel }}</span>
+        <button type="button" class="compare-panel__copy" (click)="copy(result()!.base.response)">
+          <dt-icon name="copy" [size]="14" />
+        </button>
+      </div>
+      <pre class="compare-panel__response text-mono">{{ result()!.base.response }}</pre>
+      <div class="compare-panel__meta">
+        <span class="text-helper">Latency: {{ (result()!.base.latencyMs / 1000).toFixed(1) }}s</span>
+        <span class="text-helper">{{ result()!.base.tokenCount }} tokens</span>
+      </div>
+    </div>
+
+    <div class="compare-panel dt-card compare-panel--trained">
+      <div class="compare-panel__header">
+        <span class="text-card-title">{{ result()!.trained.modelLabel }}</span>
+        <button type="button" class="compare-panel__copy" (click)="copy(result()!.trained.response)">
+          <dt-icon name="copy" [size]="14" />
+        </button>
+      </div>
+      <pre class="compare-panel__response text-mono">{{ result()!.trained.response }}</pre>
+      <div class="compare-panel__meta">
+        <span class="text-helper">Latency: {{ (result()!.trained.latencyMs / 1000).toFixed(1) }}s</span>
+        <span class="text-helper">{{ result()!.trained.tokenCount }} tokens</span>
+      </div>
+    </div>
+  </div>
+
+  @if (result()!.trained.metrics) {
+    <div class="compare-eval dt-card">
+      <span class="text-card-title">Evaluation</span>
+      <div class="compare-eval__grid">
+        <div class="compare-eval__item">
+          <span class="text-label">Exact Match</span>
+          <span class="compare-eval__value">{{ result()!.trained.metrics?.exactMatch }}</span>
+        </div>
+        <div class="compare-eval__item">
+          <span class="text-label">F1 Score</span>
+          <span class="compare-eval__value">{{ result()!.trained.metrics?.f1 }}</span>
+        </div>
+        <div class="compare-eval__item">
+          <span class="text-label">JSON Validity</span>
+          <span class="compare-eval__value">{{ result()!.trained.metrics?.jsonValidity }}</span>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="compare-eval dt-card">
+      <span class="text-helper">No automated evaluation metrics yet -- there's no ground-truth answer for an
+        ad-hoc prompt like this one, so exact match / F1 / JSON validity aren't shown. Compare the two
+        responses above directly.</span>
+    </div>
+  }
+} @else {
+  <div class="compare-empty dt-card">
+    <dt-icon name="compare" [size]="22" />
+    <span class="text-card-title">Ready to compare</span>
+    <span class="text-helper">Select two models, enter a prompt, and run the comparison.</span>
+  </div>
+}

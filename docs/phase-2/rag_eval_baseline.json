@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-12-10T06:04:31.655371+00:00",
+  "embedding_model_id": "bge-small-en",
+  "git_commit": "no git repository in this environment",
+  "eval_set": "tests\\fixtures\\rag_eval_set.jsonl",
+  "qa_pair_count": 25,
+  "top_k": 5,
+  "metrics": {
+    "retrieval_precision_at_k": 1.0,
+    "retrieval_recall_at_k": 1.0,
+    "context_relevance_avg_cosine_similarity": 0.6849,
+    "citation_correctness": {
+      "value": 1.0,
+      "note": "No generation stage exists yet (Phase 2.9), so the pre-generation citations field is identical to the retrieved chunk set; this number is retrieval precision@k used as a proxy until a real generation step produces its own citations list to measure independently."
+    },
+    "answer_faithfulness": {
+      "value": null,
+      "status": "not_measurable_yet",
+      "reason": "Requires a generated answer; real chat/comparison inference is Phase 2.9."
+    },
+    "retrieval_latency_ms": {
+      "p50": 15.18,
+      "p95": 61.85
+    },
+    "end_to_end_response_latency_ms": {
+      "value": null,
+      "status": "not_measurable_yet",
+      "reason": "Requires POST /conversations/{id}/messages, which does not exist yet (Phase 2.9)."
+    }
+  }
+}

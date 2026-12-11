@@ -1,0 +1,107 @@
+:root {
+  /* ---- Color: surfaces ---- */
+  --color-bg: #f7f8fa;
+  --color-bg-canvas: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f9fafb;
+  --color-surface-sunken: #f3f4f6;
+  --color-sidebar-bg: #ffffff;
+
+  /* ---- Color: text ---- */
+  --color-text-primary: #1f2430;
+  --color-text-secondary: #5b6472;
+  --color-text-muted: #8a93a1;
+  --color-text-inverse: #ffffff;
+  --color-text-link: #1d4ed8;
+
+  /* ---- Color: borders ---- */
+  --color-border: #e5e7eb;
+  --color-border-strong: #d1d5db;
+  --color-border-focus: #2451c2;
+
+  /* ---- Color: accent (restrained navy) ---- */
+  --color-accent-50: #eef2fc;
+  --color-accent-100: #dbe4f9;
+  --color-accent-300: #93a9e8;
+  --color-accent-500: #2451c2;
+  --color-accent-600: #1d44a8;
+  --color-accent-700: #163586;
+  --color-accent-contrast: #ffffff;
+
+  /* ---- Semantic status colors (sparing use) ---- */
+  --color-success-bg: #eaf7ee;
+  --color-success-text: #1e7a39;
+  --color-success-border: #bfe6c9;
+
+  --color-warning-bg: #fdf6e8;
+  --color-warning-text: #92670e;
+  --color-warning-border: #f3e1b2;
+
+  --color-danger-bg: #fdecec;
+  --color-danger-text: #b3261e;
+  --color-danger-border: #f5c6c4;
+
+  --color-info-bg: #eaf2fd;
+  --color-info-text: #1d4ed8;
+  --color-info-border: #c6daf7;
+
+  /* ---- Chart accents (muted, desaturated) ---- */
+  --chart-1: #2451c2;
+  --chart-2: #6b8fd6;
+  --chart-3: #9aa8c2;
+  --chart-4: #c9ccd6;
+  --chart-grid: #edeef1;
+
+  /* ---- Typography ---- */
+  --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-family-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-base: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 30px;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.2;
+  --line-height-base: 1.5;
+
+  /* ---- Spacing scale ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+
+  /* ---- Radii ---- */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-full: 999px;
+
+  /* ---- Shadows (minimal) ---- */
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.08);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+
+  /* ---- Layout ---- */
+  --sidebar-width: 232px;
+  --header-height: 56px;
+  --icon-size-sm: 14px;
+  --icon-size-md: 16px;
+  --icon-size-lg: 20px;
+
+  --transition-fast: 120ms ease;
+  --transition-base: 180ms ease;
+}

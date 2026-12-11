@@ -1,0 +1,5 @@
+{"id": "c1", "input": "Classify this message: \"Your invoice #4521 is attached, please remit payment within 30 days.\"", "reference_output": "billing", "metadata": {"labels": ["billing", "support", "spam"]}}
+{"id": "c2", "input": "Classify this message: \"My account login keeps failing, can you help me reset my password?\"", "reference_output": "support", "metadata": {"labels": ["billing", "support", "spam"]}}
+{"id": "c3", "input": "Classify this message: \"CONGRATULATIONS! You've won a free prize, click here now to claim!!!\"", "reference_output": "spam", "metadata": {"labels": ["billing", "support", "spam"]}}
+{"id": "c4", "input": "Classify this message: \"Please find attached our quarterly invoice for services rendered in Q2.\"", "reference_output": "billing", "metadata": {"labels": ["billing", "support", "spam"]}}
+{"id": "c5", "input": "Classify this message: \"The app crashes every time I try to upload a photo, please investigate.\"", "reference_output": "support", "metadata": {"labels": ["billing", "support", "spam"]}}

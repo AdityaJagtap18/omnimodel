@@ -1,0 +1,48 @@
+<dt-page-header title="Overview" subtitle="Real counts and recent experiments from the backend."></dt-page-header>
+
+@if (error(); as message) {
+  <dt-error-banner [message]="message" (retry)="load()" />
+} @else if (loading()) {
+  <dt-loading label="Loading overview..." />
+} @else {
+  <div class="overview-metrics">
+    <dt-metric-card label="Registered Models" [value]="stats().registeredModels" icon="model" />
+    <dt-metric-card label="Datasets" [value]="stats().datasets" icon="dataset" />
+    <dt-metric-card label="Training Jobs Running" [value]="stats().trainingJobsRunning" icon="training" />
+    <dt-metric-card label="Deployed Models" [value]="stats().deployedModels" icon="deployment" />
+  </div>
+
+  @if (stats().recentExperiments.length > 0) {
+    <div class="dt-card overview-recent">
+      <span class="text-card-title">Recent experiments</span>
+      <dt-table>
+        <thead>
+          <tr>
+            <th>Experiment</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th>Train Loss</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (exp of stats().recentExperiments; track exp.displayId) {
+            <tr>
+              <td>{{ exp.displayId }} &middot; {{ exp.name }}</td>
+              <td>{{ exp.adaptationMethod.toUpperCase() }}</td>
+              <td><dt-status-badge [status]="exp.status" /></td>
+              <td>{{ (exp.finalTrainLoss | number: '1.2-4') ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </dt-table>
+      <span class="text-helper">Per-experiment loss curves and GPU utilization are on the Experiments and Observability screens.</span>
+    </div>
+  } @else {
+    <div class="dt-card overview-placeholder">
+      <dt-empty-state
+        icon="chart-line"
+        title="No experiments yet"
+        description="Recent experiments will appear here once the fine-tuning engine runs real training jobs. Nothing here is simulated." />
+    </div>
+  }
+}

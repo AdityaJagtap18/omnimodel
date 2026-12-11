@@ -1,0 +1,40 @@
+{
+  "_comment": "Hardware Verification Stage 5 (docs/backend/07-ml-execution-and-hardware.md §7.6). Each entry is a real measured peak_vram_gb for one base_model_id x adaptation_method pairing, from an actual training run through app/workers/jobs/training.py inside worker-gpu -- not the static §7.3 table. app/ml/hardware.py's estimator reads this file and prefers an entry here over the static table whenever one exists for the exact pairing requested.",
+  "measured_at": "2026-12-10",
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "driver_version": "610.57.01",
+    "cuda_version": "12.9",
+    "pytorch_version": "2.8.0+cu129",
+    "container_image": "pytorch/pytorch:2.8.0-cuda12.9-cudnn9-runtime (docutune-worker-gpu)"
+  },
+  "entries": [
+    {
+      "base_model_id": "qwen2.5-1.5b-instruct",
+      "adaptation_method": "qlora",
+      "objective": "sft",
+      "peak_vram_gb": 1.16,
+      "experiment_id": "EXP-005",
+      "mlflow_run_id": "76c0bdea289843cc85f798cd203f7fc2",
+      "note": "Measured on a 3-row smoke-test dataset, 1 epoch, batch size 1, max_seq_length 64 -- a real end-to-end training run (loaded, trained, checkpointed, reloaded into Model Registry), not a synthetic benchmark. Peak VRAM for a full-size training batch/sequence length on this model will be higher; this entry replaces the static table's provisional 5.0GB estimate for this exact pairing because it is now Stage-5-verified, not because it is a safe upper bound for every future run of it -- larger batches/sequences on this pairing may still exceed it."
+    },
+    {
+      "base_model_id": "qwen2.5-1.5b-instruct",
+      "adaptation_method": "lora",
+      "objective": "sft",
+      "peak_vram_gb": 2.9528303146362305,
+      "experiment_id": "EXP-010",
+      "mlflow_run_id": "14c3c04df4d34a52a0c93334c1c63bb1",
+      "note": "Measured on the same 3-row smoke-test dataset, 1 epoch, batch size 1, max_seq_length 64, through the real end-to-end experiment/launch pipeline (not a standalone script). Higher than qlora's 1.16GB as expected, since the base model is loaded in fp16 here instead of 4-bit quantized. Replaces the static table's provisional 9.0GB estimate for this exact pairing."
+    },
+    {
+      "base_model_id": "qwen2.5-1.5b-instruct",
+      "adaptation_method": "full",
+      "objective": "sft",
+      "peak_vram_gb": 9.685019969940186,
+      "experiment_id": "EXP-011",
+      "mlflow_run_id": "55413f180fa54dffba52bfe7a1658fe2",
+      "note": "Initial measurement for this pairing came from a standalone script (scripts_tmp/stage5_full_measure.py, same model-load/train code path as app/workers/jobs/training.py's 'full' branch) run directly inside worker-gpu, because the static table's conservative 32GB estimate would otherwise have blocked launch before this pairing was ever measured (the same chicken-and-egg problem Phase 2.0's own hardware validation solved the same way for Stage 1-3). That measurement (9.69GB) was then used to let a real launch through the actual experiment/launch pipeline, which completed end-to-end as EXP-011 and measured 9.685GB independently -- consistent with the standalone figure, confirming it. This entry now records EXP-011's real pipeline measurement. Uses bitsandbytes 8-bit AdamW + gradient checkpointing (see app/ml/full_runner.py) -- a plain fp32 AdamW full fine-tune of this model would use substantially more. 3-row dataset, 1 epoch, batch size 1, max_seq_length 64; a full-size run will be higher. Replaces the static table's provisional 32GB estimate for this exact pairing, which was correctly blocking it before this measurement existed."
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+fastapi==0.118.0
+uvicorn[standard]==0.34.0
+sqlalchemy==2.0.36
+alembic==1.14.0
+psycopg[binary]==3.2.3
+pydantic[email]==2.10.3
+pydantic-settings>=2.6,<3
+passlib==1.7.4
+bcrypt==4.0.1
+pyjwt==2.10.1
+python-multipart==0.0.17
+redis==5.2.1
+rq==2.1.0
+python-magic-bin==0.4.14; sys_platform == 'win32'
+python-magic==0.4.27; sys_platform != 'win32'
+pypdf==5.1.0
+python-docx==1.1.2
+pgvector==0.5.1
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0
+sentence-transformers==6.3.0
+# GPU telemetry only (ctypes wrapper around the NVIDIA driver's NVML library) -- no CUDA toolkit
+# or torch dependency, safe in the CPU-only api/worker-cpu images. See ml/hardware.py.
+nvidia-ml-py==12.560.30
+# Client only (not the full server with its gunicorn/sklearn/pandas bulk -- that's Dockerfile.mlflow
+# only) -- the api process starts/logs MLflow runs too, per docs/backend/05-job-execution-and-
+# state-machine.md §5.4 step 2. Must match Dockerfile.mlflow's server version exactly.
+mlflow-skinny==2.19.0
+# Evaluation Lab metric engine (docs/product/OMNIMODEL_EVALUATION_FRAMEWORK.md): scikit-learn/scipy
+# were already present transitively via sentence-transformers but are now direct dependencies of
+# app/evaluation/metrics/classification_metrics.py and app/evaluation/statistics.py.
+rouge-score==0.1.2
+sacrebleu==2.6.0
+scikit-learn==1.10.0
+scipy==1.18.1

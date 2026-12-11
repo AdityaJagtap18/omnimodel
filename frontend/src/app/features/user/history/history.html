@@ -1,0 +1,20 @@
+<dt-page-header title="Chat History" subtitle="Browse and reopen your previous conversations."></dt-page-header>
+
+@if (conversations().length === 0) {
+  <div class="dt-card">
+    <dt-empty-state icon="history" title="No conversations yet" />
+  </div>
+} @else {
+  <div class="history-list">
+    @for (conv of conversations(); track conv.id) {
+      <button type="button" class="history-item dt-card" (click)="open(conv.id)">
+        <div class="history-item__icon"><dt-icon name="message-square" [size]="16" /></div>
+        <div class="history-item__text">
+          <span class="text-card-title">{{ conv.title }}</span>
+          <span class="text-helper">{{ conv.messageCount }} messages &middot; Updated {{ conv.updatedAt }}</span>
+        </div>
+        <dt-icon name="chevron-right" [size]="14" />
+      </button>
+    }
+  </div>
+}

@@ -1,0 +1,213 @@
+<dt-page-header title="Model Studio" subtitle="Configure and launch a fine-tuning job."></dt-page-header>
+
+<div class="dt-card ft-wizard">
+  <div class="ft-wizard__steps">
+    <dt-stepper [steps]="steps" [activeIndex]="activeStep()" />
+  </div>
+
+  <div class="dt-divider"></div>
+
+  <div class="ft-wizard__body">
+    @if (activeStep() === 0) {
+      <div class="ft-form">
+        <div class="ft-form__row">
+          <label class="ft-field">
+            <span class="text-label">Experiment Name *</span>
+            <input type="text" placeholder="invoice-extraction-v1" [ngModel]="name()" (ngModelChange)="name.set($event)" />
+          </label>
+          <label class="ft-field">
+            <span class="text-label">Base Model *</span>
+            <select [ngModel]="baseModelId()" (ngModelChange)="baseModelId.set($event)">
+              @for (m of baseModels; track m.id) {
+                <option [value]="m.id">{{ m.name }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <label class="ft-field">
+          <span class="text-label">Description</span>
+          <input type="text" placeholder="Optional description of this experiment" [ngModel]="description()" (ngModelChange)="description.set($event)" />
+        </label>
+
+        <div class="ft-field">
+          <span class="text-label">Training Approach (Adaptation Method) *</span>
+          <div class="ft-methods">
+            @for (m of methods(); track m.id) {
+              <button
+                type="button"
+                class="ft-method-card"
+                [class.ft-method-card--active]="adaptationMethod() === m.id"
+                [class.ft-method-card--disabled]="!m.implemented"
+                (click)="m.implemented && selectMethod(m.id)"
+              >
+                <span class="ft-method-card__label">{{ m.label }}</span>
+                <span class="text-helper">{{ m.summary }}</span>
+                @if (!m.implemented) {
+                  <span class="ft-method-card__badge">Planned</span>
+                }
+              </button>
+            }
+          </div>
+          <span class="text-helper">Note: the training objective (SFT, DPO&hellip;) and adaptation method (LoRA, QLoRA&hellip;) are independent choices — e.g. SFT can run with LoRA or QLoRA.</span>
+        </div>
+
+        <div class="ft-field">
+          <span class="text-label">Task Type *</span>
+          <div class="ft-radio-row">
+            @for (t of taskTypes; track t.id) {
+              <label class="ft-radio">
+                <input type="radio" name="taskType" [value]="t.id" [checked]="taskType() === t.id" (change)="taskType.set(t.id)" />
+                <span>{{ t.label }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <label class="ft-field">
+          <span class="text-label">Dataset *</span>
+          <select [ngModel]="datasetId()" (ngModelChange)="datasetId.set($event)">
+            @for (d of datasets(); track d.id) {
+              <option [value]="d.id">{{ d.name }} ({{ d.sampleCount ?? '—' }} samples)</option>
+            }
+          </select>
+        </label>
+      </div>
+    }
+
+    @if (activeStep() === 1) {
+      <div class="ft-form">
+        <div class="ft-form__row">
+          <label class="ft-field">
+            <span class="text-label">Learning Rate</span>
+            <input type="number" step="0.00001" [ngModel]="hyperparameters().learningRate" (ngModelChange)="hyperparameters.update(h => ({...h, learningRate: $event}))" />
+          </label>
+          <label class="ft-field">
+            <span class="text-label">Epochs</span>
+            <input type="number" [ngModel]="hyperparameters().epochs" (ngModelChange)="hyperparameters.update(h => ({...h, epochs: $event}))" />
+          </label>
+          <label class="ft-field">
+            <span class="text-label">Batch Size</span>
+            <input type="number" [ngModel]="hyperparameters().batchSize" (ngModelChange)="hyperparameters.update(h => ({...h, batchSize: $event}))" />
+          </label>
+        </div>
+
+        @if (needsLoraParams()) {
+          <div class="ft-form__row">
+            <label class="ft-field">
+              <span class="text-label">LoRA Rank</span>
+              <input type="number" [ngModel]="hyperparameters().loraRank" (ngModelChange)="hyperparameters.update(h => ({...h, loraRank: $event}))" />
+            </label>
+            <label class="ft-field">
+              <span class="text-label">LoRA Alpha</span>
+              <input type="number" [ngModel]="hyperparameters().loraAlpha" (ngModelChange)="hyperparameters.update(h => ({...h, loraAlpha: $event}))" />
+            </label>
+            <label class="ft-field">
+              <span class="text-label">LoRA Dropout</span>
+              <input type="number" step="0.01" [ngModel]="hyperparameters().loraDropout" (ngModelChange)="hyperparameters.update(h => ({...h, loraDropout: $event}))" />
+            </label>
+          </div>
+        }
+
+        @if (needsQuantization()) {
+          <label class="ft-field">
+            <span class="text-label">Quantization</span>
+            <select [ngModel]="hyperparameters().quantizationBits" (ngModelChange)="hyperparameters.update(h => ({...h, quantizationBits: +$event === 8 ? 8 : 4}))">
+              <option [value]="4">4-bit (NF4)</option>
+              <option [value]="8">8-bit</option>
+            </select>
+          </label>
+        }
+
+        <div class="ft-form__row">
+          <label class="ft-field">
+            <span class="text-label">Warmup Ratio</span>
+            <input type="number" step="0.01" [ngModel]="hyperparameters().warmupRatio" (ngModelChange)="hyperparameters.update(h => ({...h, warmupRatio: $event}))" />
+          </label>
+          <label class="ft-field">
+            <span class="text-label">Max Sequence Length</span>
+            <input type="number" [ngModel]="hyperparameters().maxSeqLength" (ngModelChange)="hyperparameters.update(h => ({...h, maxSeqLength: $event}))" />
+          </label>
+        </div>
+      </div>
+    }
+
+    @if (activeStep() === 2) {
+      <div class="ft-resources">
+        @if (estimateLoading()) {
+          <dt-loading label="Estimating resource requirements..." />
+        } @else if (estimateError()) {
+          <dt-error-banner [message]="estimateError()" (retry)="fetchEstimateRetry()" />
+        } @else if (resourceEstimate(); as estimate) {
+          <div class="ft-resources__grid">
+            <div class="ft-resources__item">
+              <dt-icon name="gpu" [size]="18" />
+              <span class="text-label">Estimated Peak VRAM</span>
+              <span class="text-page-title">{{ estimate.estimatedVramGb | number: '1.0-2' }} GB</span>
+            </div>
+            <div class="ft-resources__item">
+              <dt-icon name="clock" [size]="18" />
+              <span class="text-label">Estimated Duration</span>
+              <span class="text-page-title">{{ estimate.estimatedDurationMinutes }} min</span>
+            </div>
+            <div class="ft-resources__item">
+              <dt-icon name="database" [size]="18" />
+              <span class="text-label">Estimated Disk Usage</span>
+              <span class="text-page-title">{{ estimate.estimatedDiskGb }} GB</span>
+            </div>
+            <div class="ft-resources__item">
+              <dt-icon [name]="estimate.gpuCompatible ? 'check-circle' : 'warning'" [size]="18" />
+              <span class="text-label">GPU Compatibility</span>
+              <span class="text-page-title">{{ estimate.gpuCompatible ? 'Compatible' : 'Review needed' }}</span>
+            </div>
+          </div>
+          @for (note of estimate.notes; track note) {
+            <div class="ft-resources__note">
+              <dt-icon name="info" [size]="14" />
+              <span class="text-helper">{{ note }}</span>
+            </div>
+          }
+        }
+      </div>
+    }
+
+    @if (activeStep() === 3) {
+      @if (launched()) {
+        <div class="ft-launched">
+          <dt-icon name="check-circle" [size]="28" />
+          <span class="text-page-title">Experiment queued</span>
+          <span class="text-helper">Redirecting to Experiments&hellip;</span>
+        </div>
+      } @else {
+        <div class="ft-review">
+          <div class="ft-review__row"><span class="text-label">Experiment Name</span><span>{{ name() || '—' }}</span></div>
+          <div class="ft-review__row"><span class="text-label">Base Model</span><span>{{ selectedBaseModelName() }}</span></div>
+          <div class="ft-review__row"><span class="text-label">Adaptation Method</span><span>{{ adaptationMethod().toUpperCase() }}</span></div>
+          <div class="ft-review__row"><span class="text-label">Dataset</span><span>{{ selectedDatasetName() }}</span></div>
+          <div class="ft-review__row"><span class="text-label">Epochs</span><span>{{ hyperparameters().epochs }}</span></div>
+          <div class="ft-review__row"><span class="text-label">Learning Rate</span><span>{{ hyperparameters().learningRate }}</span></div>
+          <div class="ft-review__row"><span class="text-label">Estimated VRAM</span><span>{{ (resourceEstimate()?.estimatedVramGb | number: '1.0-2') ?? '—' }} GB</span></div>
+        </div>
+        @if (launchError()) {
+          <dt-error-banner [message]="launchError()" (retry)="launch()" />
+        }
+      }
+    }
+  </div>
+
+  <div class="dt-divider"></div>
+
+  <div class="ft-wizard__actions">
+    <dt-button variant="ghost" (clicked)="cancel()">Cancel</dt-button>
+    <div class="ft-wizard__actions-right">
+      @if (activeStep() > 0 && !launched()) {
+        <dt-button variant="secondary" (clicked)="back()">Back</dt-button>
+      }
+      @if (activeStep() < steps.length - 1) {
+        <dt-button variant="primary" [disabled]="!canAdvance()" (clicked)="next()">Next</dt-button>
+      } @else if (!launched()) {
+        <dt-button variant="primary" icon="zap" [loading]="launching()" (clicked)="launch()">Launch Experiment</dt-button>
+      }
+    </div>
+  </div>
+</div>

@@ -1,0 +1,64 @@
+<dt-page-header title="Users &amp; Access" subtitle="Manage platform members and their permissions.">
+  <dt-button variant="primary" icon="plus" (clicked)="inviteOpen.set(true)">Invite User</dt-button>
+</dt-page-header>
+
+@if (error(); as message) {
+  <dt-error-banner [message]="message" (retry)="load()" />
+} @else {
+  <div class="dt-card">
+    @if (loading()) {
+      <dt-loading label="Loading users..." />
+    } @else {
+      <dt-table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Joined</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of users(); track u.id) {
+            <tr>
+              <td class="users__name"><dt-icon name="user" [size]="14" />{{ u.name }}</td>
+              <td class="text-helper">{{ u.email }}</td>
+              <td>{{ u.role }}</td>
+              <td><dt-status-badge [status]="u.status" /></td>
+              <td class="text-helper">{{ u.createdAt.slice(0, 10) }}</td>
+              <td>
+                @if (u.status !== 'deactivated') {
+                  <button type="button" class="users__remove" (click)="removeUser(u.id)">
+                    <dt-icon name="trash" [size]="14" />
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </dt-table>
+    }
+  </div>
+}
+
+<dt-modal [open]="inviteOpen()" title="Invite User" (close)="inviteOpen.set(false)">
+  <div class="users__invite-form">
+    <label class="text-label">Name</label>
+    <input type="text" placeholder="Jordan Lee" [value]="inviteName()" (input)="inviteName.set($any($event.target).value)" />
+    <label class="text-label">Email address</label>
+    <input type="email" placeholder="name@company.com" [value]="inviteEmail()" (input)="inviteEmail.set($any($event.target).value)" />
+    @if (inviteError()) {
+      <p class="users__invite-error">{{ inviteError() }}</p>
+    }
+    <p class="text-helper">
+      This creates an invited account; there's no email-delivery or accept-invite flow yet, so the person can't sign
+      in until that's built.
+    </p>
+    <div class="users__invite-actions">
+      <dt-button variant="secondary" (clicked)="inviteOpen.set(false)">Cancel</dt-button>
+      <dt-button variant="primary" [loading]="inviting()" (clicked)="sendInvite()">Send Invite</dt-button>
+    </div>
+  </div>
+</dt-modal>

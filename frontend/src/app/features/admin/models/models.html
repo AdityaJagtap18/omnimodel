@@ -1,0 +1,152 @@
+<dt-page-header title="Model Hub" subtitle="Manage base models, adapters, and deployed versions.">
+  <dt-button variant="primary" icon="plus" (clicked)="addModelOpen.set(true)">Add Model</dt-button>
+</dt-page-header>
+
+<div class="models-tabs">
+  <button type="button" class="models-tabs__item" [class.models-tabs__item--active]="tab() === 'base'" (click)="setTab('base')">
+    Base Models ({{ baseModels().length }})
+  </button>
+  <button type="button" class="models-tabs__item" [class.models-tabs__item--active]="tab() === 'trained'" (click)="setTab('trained')">
+    Trained Models ({{ trainedModels().length }})
+  </button>
+  <button type="button" class="models-tabs__item" [class.models-tabs__item--active]="tab() === 'deployed'" (click)="setTab('deployed')">
+    Deployed ({{ deployedModels().length }})
+  </button>
+</div>
+
+<div class="dt-card">
+  @if (tab() === 'base') {
+    <dt-table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Family</th>
+          <th>Parameters</th>
+          <th>Source</th>
+          <th>Context</th>
+          <th>Added</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of baseModels(); track m.id) {
+          <tr>
+            <td class="models__name"><dt-icon name="model" [size]="14" />{{ m.name }}</td>
+            <td>{{ m.family }}</td>
+            <td>{{ m.parameterCount }}</td>
+            <td>
+              <dt-status-badge [status]="m.source" [toneOverride]="'neutral'" [label]="m.source === 'huggingface' ? 'Hugging Face' : 'Local'" />
+            </td>
+            <td class="text-helper">{{ m.contextWindow | number }} tokens</td>
+            <td class="text-helper">{{ m.addedAt }}</td>
+          </tr>
+        }
+      </tbody>
+    </dt-table>
+  } @else if (tab() === 'trained') {
+    <dt-table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Base Model</th>
+          <th>Method</th>
+          <th>Size</th>
+          <th>Eval F1</th>
+          <th>Status</th>
+          <th></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of trainedModels(); track m.id) {
+          <tr>
+            <td class="models__name"><dt-icon name="layers" [size]="14" />{{ m.name }}</td>
+            <td>{{ m.baseModelName }}</td>
+            <td>{{ m.method }}</td>
+            <td>{{ m.sizeOnDisk }}</td>
+            <td>{{ m.evalF1 }}</td>
+            <td><dt-status-badge [status]="m.status" /></td>
+            <td>
+              <button type="button" class="models__history" (click)="openVersions(m)">
+                <dt-icon name="clock" [size]="14" /> {{ m.versionHistory.length }} versions
+              </button>
+            </td>
+            <td>
+              @if (m.status !== 'deployed' && m.status !== 'retired') {
+                <dt-button variant="secondary" [loading]="deployingId() === m.id" (clicked)="deploy(m)">Deploy</dt-button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </dt-table>
+    @if (deployError()) {
+      <p class="models__deploy-error">{{ deployError() }}</p>
+    }
+  } @else {
+    @if (deployedModels().length === 0) {
+      <dt-empty-state icon="layers" title="Nothing deployed yet" description="Deploy a trained model from the Trained Models tab." />
+    } @else {
+      <dt-table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Version</th>
+            <th>Experiment</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of deployedModels(); track m.id) {
+            <tr>
+              <td class="models__name"><dt-icon name="layers" [size]="14" />{{ m.name }}</td>
+              <td class="text-mono">{{ m.version }}</td>
+              <td class="text-mono">{{ m.experimentId }}</td>
+              <td><dt-status-badge [status]="m.status" /></td>
+            </tr>
+          }
+        </tbody>
+      </dt-table>
+    }
+  }
+</div>
+
+<dt-modal [open]="selected() !== null" [title]="(selected()?.name || '') + ' — Version History'" (close)="closeVersions()">
+  @if (selected()) {
+    <div class="models__versions">
+      @for (v of selected()!.versionHistory; track v.version) {
+        <div class="models__version-row">
+          <span class="text-mono">{{ v.version }}</span>
+          <span class="text-helper">{{ v.createdAt }}</span>
+          <span class="models__version-note">{{ v.note }}</span>
+          <dt-status-badge [status]="v.status" />
+        </div>
+      }
+    </div>
+  }
+</dt-modal>
+
+<dt-modal [open]="addModelOpen()" title="Register Base Model" (close)="addModelOpen.set(false)">
+  <div class="models__add-form">
+    <label class="models__add-field">
+      <span class="text-label">Model identifier</span>
+      <input #sourceRefInput type="text" placeholder="e.g. Qwen/Qwen2.5-32B-Instruct" />
+    </label>
+    <label class="models__add-field">
+      <span class="text-label">Source</span>
+      <select #sourceSelect>
+        <option>Hugging Face</option>
+        <option>Local path</option>
+      </select>
+    </label>
+    <p class="text-helper">Registering a model validates its config and downloads weights on first use through the backend's model registry service.</p>
+    @if (registerError()) {
+      <p class="text-helper models__add-error">{{ registerError() }}</p>
+    }
+    <div class="models__add-actions">
+      <dt-button variant="secondary" (clicked)="addModelOpen.set(false)">Cancel</dt-button>
+      <dt-button variant="primary" [loading]="registering()" (clicked)="registerModel(sourceRefInput, sourceSelect)">
+        Register
+      </dt-button>
+    </div>
+  </div>
+</dt-modal>

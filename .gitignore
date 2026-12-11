@@ -1,0 +1,44 @@
+# --- Secrets: never commit real credentials ---
+backend/.env
+*.env.local
+**/eval_token.txt
+
+# --- Python ---
+backend/.venv/
+phase2_validation/.venv/
+**/__pycache__/
+*.pyc
+backend/.pytest_cache/
+.pytest_cache/
+
+# --- Runtime data: model weights, uploaded files, DB backups, MLflow artifacts ---
+# These are large (multi-GB), environment-specific, and/or contain real user data created while
+# running the app locally -- never meant to ship in the repository itself. Reproduce them by
+# running the app (see README "Running it"), not by checking them in.
+backend/storage/
+backend/backups/
+backend/tests/_storage/
+
+# --- Node / Angular ---
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/.sass-cache/
+_scaffold_tmp/
+
+# --- Scratch / exploration artifacts from local GPU environment setup ---
+phase2_validation/*.log
+phase2_validation/checkpoint_smoke_test/
+
+# --- Editors / OS ---
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Claude Code session/local tooling (not part of the shipped project) ---
+.claude/settings.local.json

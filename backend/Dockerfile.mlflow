@@ -1,0 +1,15 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# mlflow==2.19.0 doesn't pin sqlalchemy, so pip resolves whatever is newest -- sqlalchemy 2.1.x
+# removed `FallbackAsyncAdaptedQueuePool`, which mlflow's bundled tracking store still imports,
+# so the server crashes on startup with ImportError. Pin a known-compatible 2.0.x explicitly
+# (matches the version already used elsewhere in this backend, requirements.txt).
+RUN pip install --no-cache-dir --timeout 300 --retries 10 sqlalchemy==2.0.36 mlflow==2.19.0 psycopg[binary]==3.2.3
+
+EXPOSE 5000
+
+# sqlite doesn't create its parent directory itself -- on a fresh volume, mlflow server would
+# otherwise fail every retry with "unable to open database file" and never actually start.
+CMD ["sh", "-c", "mkdir -p /data/storage/mlflow/artifacts && mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri ${MLFLOW_BACKEND_STORE_URI} --artifacts-destination ${MLFLOW_ARTIFACT_ROOT} --serve-artifacts"]

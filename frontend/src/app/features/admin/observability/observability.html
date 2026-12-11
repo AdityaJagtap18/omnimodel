@@ -1,0 +1,97 @@
+<dt-page-header title="Observability" subtitle="Monitor training jobs, system resources, and model performance."></dt-page-header>
+
+<div class="obs-tabs">
+  <button type="button" class="obs-tabs__item" [class.obs-tabs__item--active]="tab() === 'training'" (click)="setTab('training')">Training</button>
+  <button type="button" class="obs-tabs__item" [class.obs-tabs__item--active]="tab() === 'inference'" (click)="setTab('inference')">Inference</button>
+  <button type="button" class="obs-tabs__item" [class.obs-tabs__item--active]="tab() === 'drift'" (click)="setTab('drift')">Model Drift</button>
+  <button type="button" class="obs-tabs__item" [class.obs-tabs__item--active]="tab() === 'alerts'" (click)="setTab('alerts')">Alerts</button>
+</div>
+
+@if (tab() === 'training') {
+  @if (!hasAnyExperiment()) {
+    <div class="dt-card obs-empty">
+      <dt-empty-state
+        icon="training"
+        title="No training telemetry yet"
+        description="Real GPU/CPU utilization, loss curves and logs will appear here once the fine-tuning engine runs actual training jobs." />
+    </div>
+  } @else {
+    <div class="dt-card obs-training">
+      <div class="obs-training__header">
+        <div>
+          <span class="text-card-title">{{ selected()?.name }}</span>
+          <span class="text-helper obs-training__id">{{ selected()?.id }} &middot; {{ selected()?.method }}</span>
+        </div>
+        <span class="obs-training__status" [class.obs-training__status--running]="selected()?.status === 'running'">
+          {{ selected()?.status }}
+        </span>
+      </div>
+      @if (selected()?.status === 'queued' || (selected()?.lossHistory?.length ?? 0) === 0) {
+        <p class="text-helper">Waiting for the first checkpoint&hellip;</p>
+      } @else {
+        <dt-line-chart [series]="lossSeries()" [height]="220" [showLegend]="true" />
+      }
+      @if (selected()?.error) {
+        <p class="text-helper obs-training__error">{{ selected()?.error }}</p>
+      }
+      @if (selected()?.status === 'queued' || selected()?.status === 'running') {
+        <button type="button" class="obs-training__cancel" (click)="cancelSelected()">Cancel run</button>
+      }
+    </div>
+  }
+}
+
+@if (tab() === 'inference') {
+  @if (inferenceStats().totalRequests === 0) {
+    <div class="dt-card obs-empty">
+      <dt-empty-state
+        icon="activity"
+        title="No inference requests yet"
+        description="Request latency and token counts will appear here once a chat message gets a real model reply." />
+    </div>
+  } @else {
+    <div class="dt-card obs-training">
+      <div class="obs-training__header">
+        <span class="text-card-title">{{ inferenceStats().totalRequests }} chat replies &middot; avg {{ inferenceStats().avgLatencyMs | number: '1.0-0' }}ms &middot; avg {{ inferenceStats().avgTokenCount | number: '1.0-0' }} tokens</span>
+      </div>
+      <dt-table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Format</th>
+            <th>Latency</th>
+            <th>Tokens</th>
+            <th>When</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (req of inferenceStats().recent; track $index) {
+            <tr>
+              <td>{{ req.modelId }}</td>
+              <td>{{ req.contentFormat }}</td>
+              <td>{{ (req.latencyMs / 1000) | number: '1.1-1' }}s</td>
+              <td>{{ req.tokenCount }}</td>
+              <td>{{ req.createdAt | date: 'short' }}</td>
+            </tr>
+          }
+        </tbody>
+      </dt-table>
+      <span class="text-helper">Scoped to Chat replies; Compare Lab's ad hoc runs aren't persisted to aggregate here.</span>
+    </div>
+  }
+}
+
+<div class="dt-card obs-empty">
+  @if (tab() === 'drift') {
+    <dt-empty-state
+      icon="chart-line"
+      title="Model drift monitoring unavailable"
+      description="Drift tracking requires a reference dataset and a live inference endpoint, neither of which exists yet." />
+  }
+  @if (tab() === 'alerts') {
+    <dt-empty-state
+      icon="bell"
+      title="No alerts yet"
+      description="Alert rules will fire here once real telemetry sources (training, inference, infrastructure) exist to trigger them." />
+  }
+</div>

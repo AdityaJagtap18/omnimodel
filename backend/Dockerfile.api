@@ -1,0 +1,30 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libmagic1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# This Docker Desktop/WSL2 host resolves PyPI hosts to IPv6 addresses whose outbound path is
+# far slower than IPv4 here; prefer IPv4 so package downloads don't crawl or time out.
+RUN echo 'precedence ::ffff:0:0/96 100' >> /etc/gai.conf
+
+COPY requirements.txt .
+# Split into smaller layers (grep'd straight out of requirements.txt, so versions stay in one
+# place): on this host's slow/throttled path to PyPI, a single huge install that times out
+# partway forces every package in it to re-download from scratch on retry. Each line below is
+# its own cached layer, so a retry only re-fetches the group that actually failed.
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(sqlalchemy|alembic|psycopg)==' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^pydantic' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(fastapi|uvicorn)' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(passlib|bcrypt|pyjwt|python-multipart)==' requirements.txt)
+# Piped through a file, not $(...): python-magic's line carries a `; sys_platform != 'win32'`
+# marker, and unquoted command substitution word-splits on its spaces, breaking pip's parser.
+RUN grep -E '^(redis|rq)==|^python-magic==' requirements.txt | pip install --no-cache-dir --timeout 300 --retries 10 -r /dev/stdin
+
+COPY . .
+
+EXPOSE 8000
+
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
