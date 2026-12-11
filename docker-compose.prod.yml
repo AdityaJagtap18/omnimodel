@@ -122,7 +122,11 @@ services:
     restart: unless-stopped
     # Generous but capped -- torch/transformers plus a small CPU-loaded model can genuinely need
     # this much; without a cap a runaway load could starve the ~15 other services on this host.
-    mem_limit: 2048m
+    # Bumped from 2048m: a 1.5B base model in bf16 is ~2.8GB of weights alone, so 2048m isn't
+    # enough even with the bfloat16 fix (see app/ml/text_generation.py) -- only raise this when a
+    # specific model actually needs it, and re-check `free -h` on the host first each time, since
+    # this host runs ~15 other services with limited headroom.
+    mem_limit: 3584m
     depends_on:
       postgres:
         condition: service_healthy
