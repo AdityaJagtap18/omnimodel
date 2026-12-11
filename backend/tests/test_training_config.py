@@ -1,10 +1,17 @@
 """CPU-only unit tests for the real training-configuration surface added to the Trainer-based
 pipeline (app/ml/training_args.py, app/ml/qlora_runner.py, app/ml/sft_dataset.py,
-app/workers/jobs/training.py's _validate_target_modules). No GPU, no peft/bitsandbytes required --
-every GPU-dependent behavior here is classified NOT TESTED / BLOCKED — GPU REQUIRED in
-docs/model-studio/CONFIGURATION_CAPABILITY_MATRIX.md and must be checked separately on the local
-RTX 5060 Ti.
+app/workers/jobs/training.py's _validate_target_modules). No GPU required. `transformers` itself
+is a worker-gpu-only dependency (see Dockerfile.worker-gpu / docs/backend/08-docker-architecture.md
+§8.2) that CI's backend job deliberately does not install (requirements-test.txt pulls in only
+requirements.txt, never requirements-gpu.txt) -- the classes that build real TrainingArguments/
+BitsAndBytesConfig objects are skipped there and run for real only where transformers is present
+(this project's local dev venv, or inside worker-gpu). Every GPU-execution-dependent behavior
+here is classified NOT TESTED / BLOCKED — GPU REQUIRED in
+docs/model-studio/CONFIGURATION_CAPABILITY_MATRIX.md and was checked separately, for real, on the
+local RTX 5060 Ti (see that doc's capability matrix for the exact runs).
 """
+
+import importlib.util
 
 import pytest
 import torch
@@ -19,6 +26,11 @@ from app.ml.training_args import (
     resolve_optimizer,
     resolve_precision,
     resolve_scheduler,
+)
+
+_HAS_TRANSFORMERS = importlib.util.find_spec("transformers") is not None
+_needs_transformers = pytest.mark.skipif(
+    not _HAS_TRANSFORMERS, reason="transformers is a worker-gpu-only dependency, not installed in this environment"
 )
 
 
@@ -64,6 +76,7 @@ class TestResolvePrecision:
             resolve_precision({"precision": "int8"})
 
 
+@_needs_transformers
 class TestBuildTrainingArguments:
     def test_batch_size_and_gradient_accumulation_reach_trainer_args(self, tmp_path):
         args = build_training_arguments(
@@ -135,6 +148,7 @@ class TestBuildTrainingArguments:
         assert args.max_grad_norm == 1.0
 
 
+@_needs_transformers
 class TestBuildBnbConfig:
     def test_4bit_nf4(self):
         cfg = build_bnb_config(4, torch.float16)
