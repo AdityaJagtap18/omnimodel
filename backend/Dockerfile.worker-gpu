@@ -14,7 +14,7 @@ COPY requirements.txt .
 # torch/torchvision already ship in the base image above -- never pip-install torch here, it would
 # overwrite the base image's validated CUDA build with an unrelated one. Install only the app's
 # non-ML dependencies (same split as Dockerfile.worker-cpu, minus the already-present torch line).
-RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(sqlalchemy|alembic|pgvector)==' requirements.txt)
+RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(sqlalchemy|alembic|pgvector)==|^psycopg\[binary\]==' requirements.txt)
 RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^pydantic' requirements.txt)
 RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(fastapi|uvicorn)' requirements.txt)
 RUN pip install --no-cache-dir --timeout 300 --retries 10 $(grep -E '^(passlib|bcrypt|pyjwt|python-multipart)==' requirements.txt)
